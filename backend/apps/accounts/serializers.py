@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 
@@ -9,7 +8,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     password = serializers.CharField(
         write_only=True,
-        min_length=8
+        min_length=8,
+        trim_whitespace=False
+    )
+
+    password_confirm = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
     )
 
     class Meta:
@@ -19,46 +24,51 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'id',
             'username',
             'password',
+            'password_confirm',
             'first_name',
             'last_name',
             'email',
-            'role',
             'phone',
-            'latitude',
-            'longitude',
-            'speciality',
         ]
 
         extra_kwargs = {
+            'id': {'read_only': True},
             'email': {'required': True},
             'first_name': {'required': True},
         }
 
-    def validate_role(self, value):
-        allowed_roles = [
-            'public',
-            'ambulance',
-            'hospital',
-        ]
+    def validate_email(self, value):
+        value = value.strip().lower()
 
-        if value not in allowed_roles:
+        if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError(
-                "This role cannot register through public registration."
+                "An account with this email already exists."
             )
 
         return value
 
+    def validate(self, data):
+        if data['password'] != data['password_confirm']:
+            raise serializers.ValidationError({
+                'password_confirm': 'Passwords do not match.'
+            })
+
+        return data
+
     def create(self, validated_data):
+
+        validated_data.pop('password_confirm')
 
         password = validated_data.pop('password')
 
-        user = User(**validated_data)
-
-        user.set_password(password)
-
-        user.save()
+        user = User.objects.create_user(
+            password=password,
+            role='public',
+            **validated_data
+        )
 
         return user
+
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
