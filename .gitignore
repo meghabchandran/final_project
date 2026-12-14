@@ -223,3 +223,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 .vscode/
+
+# Postman local workspace files
+.postman/
+postman/
