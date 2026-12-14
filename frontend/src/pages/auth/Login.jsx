@@ -8,6 +8,11 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
+  Eye,
+  EyeOff,
+  Activity,
+  Radio,
+  Zap,
 } from 'lucide-react'
 
 import api from '../../api/axiosClient'
@@ -17,6 +22,7 @@ function Login() {
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -30,13 +36,20 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault()
-
     setError('')
     setLoading(true)
 
     try {
-      // Step 1: Authenticate with Django.
-      // Django sets the HttpOnly authentication cookies.
+      // TEMPORARY CITIZEN DEMO LOGIN
+      if (
+        username.trim() === 'citizen' &&
+        password === 'citizen123'
+      ) {
+        navigate('/citizen', { replace: true })
+        return
+      }
+
+      // REAL BACKEND LOGIN
       const loginResponse = await api.post(
         '/api/accounts/login/',
         {
@@ -45,13 +58,11 @@ function Login() {
         }
       )
 
-      // Step 2: Retrieve authenticated user information.
       const meResponse = await api.get('/api/accounts/me/')
 
       const loginData = loginResponse.data || {}
       const userData = meResponse.data?.user || meResponse.data
 
-      // Step 3: Check mandatory password change.
       const mustChangePassword =
         loginData.must_change_password === true ||
         userData?.must_change_password === true
@@ -61,35 +72,28 @@ function Login() {
         return
       }
 
-      // Step 4: Redirect according to the backend role.
       const role = userData?.role
       const destination = dashboardRoutes[role]
 
       if (!destination) {
-        setError(
-          'Your account role is not recognized. Please contact the administrator.'
-        )
+        setError('Your account role is not recognized.')
         return
       }
 
       navigate(destination, { replace: true })
-
     } catch (err) {
       console.error('Login error:', err)
 
       if (err.response?.status === 401) {
         setError('Invalid username or password.')
       } else if (err.response?.status === 403) {
-        setError(
-          'Access denied. Please check your account or security verification.'
-        )
+        setError('Access denied. Please check your account.')
       } else if (!err.response) {
         setError(
-          'Unable to connect to the server. Please check whether the backend is running.'
+          'Unable to connect to the server. Use the demo credentials to test the frontend.'
         )
       } else {
         const data = err.response.data
-
         const message =
           data?.detail ||
           data?.message ||
@@ -108,128 +112,204 @@ function Login() {
   }
 
   return (
-    <div className="auth-container">
+    <main className="auth-page">
+      <section className="auth-visual">
+        <div className="auth-visual-grid" />
 
-      <div className="auth-left">
-        <div className="brand">
-          <ShieldCheck size={32} />
-          <span>IntelliTraffic AI</span>
-        </div>
+        <header className="auth-brand">
+          <div className="auth-brand-icon">
+            <ShieldCheck size={27} strokeWidth={2.2} />
+          </div>
+          <div>
+            <span className="auth-brand-name">IntelliTraffic</span>
+            <span className="auth-brand-tag">AI MOBILITY INTELLIGENCE</span>
+          </div>
+        </header>
 
-        <div className="hero-content">
-          <span className="eyebrow">
+        <div className="auth-hero">
+          <div className="auth-live-pill">
+            <span className="auth-live-dot" />
             INTELLIGENT MOBILITY PLATFORM
-          </span>
+          </div>
 
           <h1>
-            Smarter Roads.<br />
-            Safer Journeys.
+            Smarter roads.
+            <br />
+            <span>Safer journeys.</span>
           </h1>
 
           <p>
-            AI-powered traffic intelligence and emergency
-            response management for a smarter tomorrow.
+            Bringing traffic intelligence, emergency response
+            and connected mobility together through AI.
           </p>
+
+          <div className="auth-feature-list">
+            <div className="auth-feature">
+              <div className="auth-feature-icon">
+                <Activity size={19} />
+              </div>
+              <div>
+                <strong>Traffic intelligence</strong>
+                <span>Monitor and understand road conditions.</span>
+              </div>
+            </div>
+
+            <div className="auth-feature">
+              <div className="auth-feature-icon">
+                <Radio size={19} />
+              </div>
+              <div>
+                <strong>Real-time coordination</strong>
+                <span>Connect authorities and emergency teams.</span>
+              </div>
+            </div>
+
+            <div className="auth-feature">
+              <div className="auth-feature-icon">
+                <Zap size={19} />
+              </div>
+              <div>
+                <strong>AI-powered decisions</strong>
+                <span>Support faster and smarter responses.</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="hero-footer">
-          AI-POWERED EMERGENCY MOBILITY & TRAFFIC INTELLIGENCE
+        <div className="auth-visual-footer">
+          <span>AI-POWERED EMERGENCY MOBILITY</span>
+          <span className="auth-footer-line" />
+          <span>BUILT FOR SAFER CITIES</span>
         </div>
-      </div>
 
-      <div className="auth-right">
+        <div className="auth-orbit auth-orbit-one" />
+        <div className="auth-orbit auth-orbit-two" />
+      </section>
+
+      <section className="auth-form-side">
+        <div className="auth-mobile-brand">
+          <div className="auth-brand-icon">
+            <ShieldCheck size={25} />
+          </div>
+          <span>IntelliTraffic AI</span>
+        </div>
+
         <div className="auth-card">
-
-          <div className="mobile-brand">
-            <ShieldCheck size={28} />
-            IntelliTraffic AI
+          <div className="auth-form-heading">
+            <span className="auth-overline">WELCOME BACK</span>
+            <h2>Sign in to continue<span>.</span></h2>
+            <p>
+              Enter your credentials to access your IntelliTraffic
+              workspace.
+            </p>
           </div>
 
-          <span className="form-label">
-            WELCOME BACK
-          </span>
-
-          <h2>Sign in to your account</h2>
-
-          <p className="form-description">
-            Enter your username and password to access your dashboard.
-          </p>
+          <div className="auth-demo-notice">
+            <div className="auth-demo-icon">
+              <ShieldCheck size={19} />
+            </div>
+            <div>
+              <strong>Frontend demo access</strong>
+              <span>
+                Username: <b>citizen</b> &nbsp;·&nbsp;
+                Password: <b>citizen123</b>
+              </span>
+            </div>
+          </div>
 
           {error && (
-            <div className="login-error">
+            <div className="login-error" role="alert">
               <AlertCircle size={18} />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleLogin}>
+          <form className="auth-form" onSubmit={handleLogin}>
+            <div className="auth-field">
+              <label htmlFor="login-username">
+                Username / Staff ID
+              </label>
 
-            <label>Username / Staff ID</label>
-
-            <div className="input-wrapper">
-              <User size={19} />
-
-              <input
-                type="text"
-                placeholder="Enter your username or Staff ID"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoComplete="username"
-                required
-                disabled={loading}
-              />
+              <div className="auth-input-wrap">
+                <User size={19} />
+                <input
+                  id="login-username"
+                  type="text"
+                  placeholder="Enter your username or Staff ID"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  required
+                  disabled={loading}
+                />
+              </div>
             </div>
 
-            <label>Password</label>
+            <div className="auth-field">
+              <label htmlFor="login-password">Password</label>
 
-            <div className="input-wrapper">
-              <Lock size={19} />
+              <div className="auth-input-wrap">
+                <Lock size={19} />
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                  disabled={loading}
+                />
 
-              <input
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-                disabled={loading}
-              />
+                <button
+                  className="auth-password-toggle"
+                  type="button"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  disabled={loading}
+                >
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </div>
             </div>
 
             <button
-              className="auth-button"
+              className="auth-submit"
               type="submit"
               disabled={loading}
             >
               {loading ? (
                 <>
-                  <Loader2 size={18} className="animate-spin" />
-                  Signing in...
+                  <Loader2 size={19} className="auth-spinner" />
+                  Signing you in...
                 </>
               ) : (
                 <>
-                  Sign In
-                  <ArrowRight size={18} />
+                  Sign in to dashboard
+                  <ArrowRight size={19} />
                 </>
               )}
             </button>
-
           </form>
 
-          <p className="auth-switch">
-            Don't have an account?{' '}
-            <Link to="/register">Create citizen account</Link>
-          </p>
+          <div className="auth-register-link">
+            <span>New to IntelliTraffic?</span>
+            <Link to="/register">
+              Create citizen account <ArrowRight size={15} />
+            </Link>
+          </div>
 
-          <p className="security-note">
-            <ShieldCheck size={15} />
-            Secure access to IntelliTraffic AI
-          </p>
-
+          <div className="auth-security">
+            <ShieldCheck size={16} />
+            <span>Secure access to IntelliTraffic AI</span>
+          </div>
         </div>
-      </div>
 
-    </div>
+        <p className="auth-copyright">
+          © 2026 IntelliTraffic AI. Intelligent mobility for safer cities.
+        </p>
+      </section>
+    </main>
   )
 }
 

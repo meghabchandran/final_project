@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   LayoutDashboard,
   Inbox,
@@ -19,6 +19,8 @@ import {
   Users,
   Send,
   ClipboardCheck,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 
 const initialUpdates = [
@@ -99,6 +101,7 @@ export default function StaffDashboard() {
   const [showReview, setShowReview] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [recipientSearch, setRecipientSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const pendingCount = updates.filter(
@@ -114,6 +117,22 @@ export default function StaffDashboard() {
       .toLowerCase()
       .includes(searchTerm.toLowerCase())
   );
+
+  const filteredRecipients = useMemo(
+    () =>
+      demoRecipients.filter((recipient) =>
+        `${recipient.name} ${recipient.role} ${recipient.location}`
+          .toLowerCase()
+          .includes(recipientSearch.toLowerCase())
+      ),
+    [recipientSearch]
+  );
+
+  const allFilteredSelected =
+    filteredRecipients.length > 0 &&
+    filteredRecipients.every((recipient) =>
+      selectedRecipients.includes(recipient.id)
+    );
 
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
@@ -149,7 +168,6 @@ export default function StaffDashboard() {
       : "bg-green-100 text-green-700";
   };
 
-  // Open recipient selection
   const markAsDistributed = (id) => {
     const update = updates.find((item) => item.id === id);
 
@@ -157,10 +175,37 @@ export default function StaffDashboard() {
 
     setSelectedUpdate(update);
     setSelectedRecipients([]);
+    setRecipientSearch("");
     setShowRecipients(true);
   };
 
-  // Continue to review selected recipients
+  const toggleRecipient = (id) => {
+    setSelectedRecipients((previous) =>
+      previous.includes(id)
+        ? previous.filter((recipientId) => recipientId !== id)
+        : [...previous, id]
+    );
+  };
+
+  const toggleAllRecipients = () => {
+    if (allFilteredSelected) {
+      const filteredIds = filteredRecipients.map(
+        (recipient) => recipient.id
+      );
+
+      setSelectedRecipients((previous) =>
+        previous.filter((id) => !filteredIds.includes(id))
+      );
+    } else {
+      setSelectedRecipients((previous) => [
+        ...new Set([
+          ...previous,
+          ...filteredRecipients.map((recipient) => recipient.id),
+        ]),
+      ]);
+    }
+  };
+
   const openReview = () => {
     if (selectedRecipients.length === 0) {
       alert("Please select at least one recipient.");
@@ -171,7 +216,6 @@ export default function StaffDashboard() {
     setShowReview(true);
   };
 
-  // Confirm distribution
   const confirmDistribution = () => {
     if (!selectedUpdate || selectedRecipients.length === 0) return;
 
@@ -191,9 +235,12 @@ export default function StaffDashboard() {
     setShowRecipients(false);
     setSelectedRecipients([]);
     setSelectedUpdate(null);
+    setRecipientSearch("");
     setActivePage("Distribution History");
 
-    alert("Traffic update successfully distributed to selected recipients!");
+    alert(
+      "Traffic update successfully distributed to selected recipients!"
+    );
   };
 
   const getRecipientNames = (recipientIds = []) => {
@@ -205,9 +252,12 @@ export default function StaffDashboard() {
       .filter(Boolean);
   };
 
+  const closeUpdateDetails = () => {
+    setSelectedUpdate(null);
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
-
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <div
@@ -227,14 +277,13 @@ export default function StaffDashboard() {
             <h1 className="text-xl font-bold tracking-wide">
               IntelliTraffic
             </h1>
-            <p className="mt-1 text-xs text-blue-200">
-              Staff Portal
-            </p>
+            <p className="mt-1 text-xs text-blue-200">Staff Portal</p>
           </div>
 
           <button
             className="lg:hidden"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
           >
             <X size={22} />
           </button>
@@ -293,13 +342,13 @@ export default function StaffDashboard() {
 
       {/* Main Content */}
       <main className="min-h-screen lg:ml-64">
-
         {/* Topbar */}
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm md:px-8">
           <div className="flex items-center gap-3">
             <button
               className="text-slate-700 lg:hidden"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open sidebar"
             >
               <Menu size={25} />
             </button>
@@ -318,6 +367,7 @@ export default function StaffDashboard() {
             <button
               onClick={() => handlePageChange("Notifications")}
               className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100"
+              aria-label="Notifications"
             >
               <Bell size={21} />
 
@@ -333,7 +383,6 @@ export default function StaffDashboard() {
         </header>
 
         <div className="p-5 md:p-8">
-
           {/* Dashboard */}
           {activePage === "Dashboard" && (
             <>
@@ -349,7 +398,6 @@ export default function StaffDashboard() {
               </div>
 
               <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-
                 <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between">
                     <div>
@@ -571,7 +619,9 @@ export default function StaffDashboard() {
               </p>
 
               <div className="space-y-4">
-                {updates.filter((update) => update.status === "Distributed").length === 0 ? (
+                {updates.filter(
+                  (update) => update.status === "Distributed"
+                ).length === 0 ? (
                   <div className="rounded-xl bg-white p-10 text-center text-slate-500">
                     No distribution history available.
                   </div>
@@ -624,7 +674,8 @@ export default function StaffDashboard() {
                             </div>
                           ) : (
                             <p className="text-sm text-slate-400">
-                              Recipient details are not available for this demo update.
+                              Recipient details are not available for this
+                              demo update.
                             </p>
                           )}
                         </div>
@@ -652,6 +703,31 @@ export default function StaffDashboard() {
               <div className="mt-6 rounded-xl bg-blue-50 p-5 text-sm text-blue-800">
                 You have {pendingCount} pending traffic updates to review.
               </div>
+
+              {updates
+                .filter((update) => update.status === "Pending")
+                .map((update) => (
+                  <div
+                    key={update.id}
+                    className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#061A40]">
+                        {update.title}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {update.location} • {update.time}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => setSelectedUpdate(update)}
+                      className="rounded-lg bg-[#0353A4] px-4 py-2 text-sm font-semibold text-white hover:bg-[#003559]"
+                    >
+                      View Update
+                    </button>
+                  </div>
+                ))}
             </div>
           )}
 
@@ -666,9 +742,7 @@ export default function StaffDashboard() {
                 Traffic Staff
               </h2>
 
-              <p className="mt-1 text-sm text-slate-500">
-                Staff Member
-              </p>
+              <p className="mt-1 text-sm text-slate-500">Staff Member</p>
 
               <div className="mt-6 space-y-4 border-t border-slate-100 pt-5 text-sm">
                 <div className="flex justify-between">
@@ -694,15 +768,16 @@ export default function StaffDashboard() {
       {/* Update Details Popup */}
       {selectedUpdate && !showRecipients && !showReview && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-xl font-bold text-[#061A40]">
                 Update Details
               </h2>
 
               <button
-                onClick={() => setSelectedUpdate(null)}
+                onClick={closeUpdateDetails}
                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                aria-label="Close update details"
               >
                 <X size={21} />
               </button>
@@ -761,7 +836,7 @@ export default function StaffDashboard() {
 
             <div className="mt-7 flex flex-wrap justify-end gap-3">
               <button
-                onClick={() => setSelectedUpdate(null)}
+                onClick={closeUpdateDetails}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
               >
                 Close
@@ -783,7 +858,7 @@ export default function StaffDashboard() {
       {/* Recipient Selection Popup */}
       {showRecipients && selectedUpdate && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[#061A40]">
@@ -798,8 +873,11 @@ export default function StaffDashboard() {
                 onClick={() => {
                   setShowRecipients(false);
                   setSelectedUpdate(null);
+                  setSelectedRecipients([]);
+                  setRecipientSearch("");
                 }}
                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                aria-label="Close recipient selection"
               >
                 <X size={21} />
               </button>
@@ -814,50 +892,72 @@ export default function StaffDashboard() {
               </p>
             </div>
 
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-4 flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3">
+              <Search size={18} className="text-slate-400" />
+              <input
+                type="text"
+                value={recipientSearch}
+                onChange={(e) => setRecipientSearch(e.target.value)}
+                placeholder="Search recipients..."
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </div>
+
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-semibold text-slate-700">
                 Available Users
               </p>
 
-              <span className="text-xs text-blue-700">
+              <span className="text-xs font-semibold text-blue-700">
                 {selectedRecipients.length} selected
               </span>
             </div>
 
-            <div className="max-h-64 space-y-3 overflow-y-auto">
-              {demoRecipients.map((recipient) => (
-                <label
-                  key={recipient.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedRecipients.includes(recipient.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedRecipients((previous) => [
-                          ...previous,
-                          recipient.id,
-                        ]);
-                      } else {
-                        setSelectedRecipients((previous) =>
-                          previous.filter((id) => id !== recipient.id)
-                        );
-                      }
-                    }}
-                    className="h-4 w-4 accent-blue-700"
-                  />
+            <button
+              type="button"
+              onClick={toggleAllRecipients}
+              disabled={filteredRecipients.length === 0}
+              className="mb-3 flex w-full items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-left text-sm font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+            >
+              {allFilteredSelected ? (
+                <CheckSquare size={18} />
+              ) : (
+                <Square size={18} />
+              )}
+              {allFilteredSelected
+                ? "Deselect all shown recipients"
+                : "Select all shown recipients"}
+            </button>
 
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800">
-                      {recipient.name}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {recipient.role} • {recipient.location}
-                    </p>
-                  </div>
-                </label>
-              ))}
+            <div className="max-h-64 space-y-3 overflow-y-auto">
+              {filteredRecipients.length === 0 ? (
+                <p className="rounded-lg bg-slate-50 p-5 text-center text-sm text-slate-500">
+                  No recipients found.
+                </p>
+              ) : (
+                filteredRecipients.map((recipient) => (
+                  <label
+                    key={recipient.id}
+                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedRecipients.includes(recipient.id)}
+                      onChange={() => toggleRecipient(recipient.id)}
+                      className="h-4 w-4 accent-blue-700"
+                    />
+
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">
+                        {recipient.name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {recipient.role} • {recipient.location}
+                      </p>
+                    </div>
+                  </label>
+                ))
+              )}
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
@@ -865,6 +965,8 @@ export default function StaffDashboard() {
                 onClick={() => {
                   setShowRecipients(false);
                   setSelectedUpdate(null);
+                  setSelectedRecipients([]);
+                  setRecipientSearch("");
                 }}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600"
               >
@@ -886,7 +988,7 @@ export default function StaffDashboard() {
       {/* Review Distribution Popup */}
       {showReview && selectedUpdate && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-center gap-3">
               <div className="rounded-xl bg-blue-100 p-3 text-blue-700">
                 <ClipboardCheck size={25} />
@@ -978,6 +1080,11 @@ export default function StaffDashboard() {
           </div>
         </div>
       )}
+
+      {/* Demo Notice */}
+      <div className="border-t border-slate-200 bg-white px-5 py-3 text-center text-xs text-slate-500 lg:ml-64">
+        IntelliTraffic AI • Traffic Staff Portal • Demo data only
+      </div>
     </div>
   );
 }

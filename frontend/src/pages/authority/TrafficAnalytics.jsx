@@ -1,265 +1,324 @@
 
-import { useState } from "react";
+import { useState } from 'react'
 import {
   Activity,
   Car,
   TrendingUp,
   AlertTriangle,
-  ArrowLeft,
   MapPin,
   Clock,
-} from "lucide-react";
+  CalendarDays,
+  BarChart3,
+} from 'lucide-react'
 
 const trafficData = [
-  { location: "MG Road", vehicles: 520, condition: "Heavy", percentage: 90 },
-  { location: "Edappally", vehicles: 380, condition: "Moderate", percentage: 70 },
-  { location: "Vyttila", vehicles: 450, condition: "Heavy", percentage: 82 },
-  { location: "Kaloor", vehicles: 120, condition: "Free Flow", percentage: 25 },
-  { location: "Palarivattom", vehicles: 280, condition: "Moderate", percentage: 55 },
-];
+  { location: 'MG Road', vehicles: 520, condition: 'Heavy', percentage: 90 },
+  { location: 'Edappally', vehicles: 380, condition: 'Moderate', percentage: 70 },
+  { location: 'Vyttila', vehicles: 450, condition: 'Heavy', percentage: 82 },
+  { location: 'Kaloor', vehicles: 120, condition: 'Free Flow', percentage: 25 },
+  { location: 'Palarivattom', vehicles: 280, condition: 'Moderate', percentage: 55 },
+]
 
 function TrafficAnalytics() {
-  const [period, setPeriod] = useState("Today");
+  const [period, setPeriod] = useState('Today')
 
   const stats = [
     {
-      title: "Total Vehicles",
-      value: "12,480",
-      subtitle: "Vehicles monitored",
+      title: 'Total Vehicles',
+      value: '12,480',
+      subtitle: 'Vehicles monitored',
       icon: Car,
+      color: 'text-pale-sky-700',
+      bg: 'bg-pale-sky-100',
     },
     {
-      title: "Free Flow",
-      value: "156",
-      subtitle: "Roads with smooth traffic",
+      title: 'Free Flow',
+      value: '156',
+      subtitle: 'Roads with smooth traffic',
       icon: Activity,
+      color: 'text-green-600',
+      bg: 'bg-green-50',
     },
     {
-      title: "Congested Roads",
-      value: "67",
-      subtitle: "Moderate and heavy traffic",
+      title: 'Congested Roads',
+      value: '67',
+      subtitle: 'Moderate and heavy traffic',
       icon: AlertTriangle,
+      color: 'text-amber-600',
+      bg: 'bg-amber-50',
     },
     {
-      title: "Peak Traffic",
-      value: "09:00 AM",
-      subtitle: "Highest traffic period",
+      title: 'Peak Traffic',
+      value: '09:00 AM',
+      subtitle: 'Highest traffic period',
       icon: TrendingUp,
+      color: 'text-purple-600',
+      bg: 'bg-purple-50',
     },
-  ];
+  ]
+
+  const distribution = [
+    { name: 'Free Flow', count: 156, color: 'bg-green-500', text: 'text-green-700' },
+    { name: 'Moderate Traffic', count: 42, color: 'bg-yellow-500', text: 'text-yellow-700' },
+    { name: 'Heavy Traffic', count: 25, color: 'bg-orange-500', text: 'text-orange-700' },
+    { name: 'Gridlock', count: 25, color: 'bg-red-500', text: 'text-red-700' },
+  ]
 
   const getConditionStyle = (condition) => {
-    if (condition === "Heavy") return "bg-red-100 text-red-700";
-    if (condition === "Moderate") return "bg-yellow-100 text-yellow-700";
-    return "bg-green-100 text-green-700";
-  };
+    if (condition === 'Heavy') return 'bg-red-50 text-red-700 border-red-100'
+    if (condition === 'Moderate') return 'bg-yellow-50 text-yellow-700 border-yellow-100'
+    return 'bg-green-50 text-green-700 border-green-100'
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-      <div className="mx-auto max-w-7xl">
+    <div className="space-y-6">
 
-        {/* Header */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="mb-2 text-sm font-medium text-blue-600">
-              Traffic Authority / Analytics
-            </p>
-            <h1 className="text-3xl font-bold text-slate-800">
-              Traffic Analytics
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Analyze traffic conditions and road performance across Kochi.
-            </p>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+
+        <div>
+          <div className="flex items-center gap-2 text-pale-sky-500 text-xs font-semibold uppercase tracking-wider mb-2">
+            <BarChart3 size={15} />
+            Traffic Intelligence / Analytics
           </div>
 
-          <button
-            onClick={() => window.history.back()}
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            <ArrowLeft size={17} />
-            Back
-          </button>
+          <h2 className="text-2xl font-bold text-pale-sky-950">
+            Traffic Analytics
+          </h2>
+
+          <p className="text-sm text-pale-sky-500 mt-1">
+            Analyze traffic conditions and road performance across Kochi.
+          </p>
         </div>
 
-        {/* Period Filter */}
-        <div className="mb-6 flex flex-wrap gap-2">
-          {["Today", "This Week", "This Month"].map((item) => (
-            <button
-              key={item}
-              onClick={() => setPeriod(item)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-                period === item
-                  ? "bg-blue-700 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-              }`}
+        <div className="flex items-center gap-2 bg-white border border-pale-sky-200 rounded-xl px-3 py-2 text-xs font-medium text-pale-sky-600 w-fit">
+          <CalendarDays size={16} />
+          Analytics Period
+        </div>
+      </div>
+
+      {/* Period Filter */}
+      <div className="flex flex-wrap gap-2">
+        {['Today', 'This Week', 'This Month'].map((item) => (
+          <button
+            key={item}
+            onClick={() => setPeriod(item)}
+            className={`rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-200 ${
+              period === item
+                ? 'bg-pale-sky-800 text-white shadow-md shadow-pale-sky-900/10'
+                : 'bg-white border border-pale-sky-200 text-pale-sky-600 hover:bg-pale-sky-100'
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon
+
+          return (
+            <div
+              key={stat.title}
+              className="bg-white rounded-2xl border border-pale-sky-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200"
             >
-              {item}
-            </button>
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-medium text-pale-sky-500">
+                  {stat.title}
+                </p>
+
+                <div className={`${stat.bg} ${stat.color} w-11 h-11 rounded-xl flex items-center justify-center`}>
+                  <Icon size={21} />
+                </div>
+              </div>
+
+              <h3 className="text-2xl md:text-3xl font-bold text-pale-sky-950">
+                {stat.value}
+              </h3>
+
+              <p className="text-xs text-pale-sky-400 mt-2">
+                {stat.subtitle}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Traffic Distribution */}
+      <section className="bg-white rounded-2xl border border-pale-sky-200 p-5 md:p-6 shadow-sm">
+
+        <div className="mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-pale-sky-100 text-pale-sky-700 rounded-xl flex items-center justify-center">
+              <Activity size={20} />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold text-pale-sky-950">
+                Traffic Condition Distribution
+              </h3>
+              <p className="text-xs text-pale-sky-500 mt-1">
+                Current distribution of monitored roads
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          {distribution.map((item) => (
+            <div key={item.name}>
+
+              <div className="flex justify-between items-center mb-2 gap-3">
+                <span className={`text-sm font-semibold ${item.text}`}>
+                  {item.name}
+                </span>
+
+                <span className="text-sm font-bold text-pale-sky-800 whitespace-nowrap">
+                  {item.count} roads
+                </span>
+              </div>
+
+              <div className="h-3 overflow-hidden rounded-full bg-pale-sky-100">
+                <div
+                  className={`h-full rounded-full ${item.color} transition-all duration-500`}
+                  style={{ width: `${(item.count / 248) * 100}%` }}
+                />
+              </div>
+            </div>
           ))}
         </div>
+      </section>
 
-        {/* Statistics */}
-        <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
+      {/* Location Analytics */}
+      <section className="bg-white rounded-2xl border border-pale-sky-200 p-5 md:p-6 shadow-sm">
 
-            return (
-              <div
-                key={stat.title}
-                className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="text-sm font-medium text-slate-500">
-                    {stat.title}
-                  </p>
-                  <div className="rounded-lg bg-blue-50 p-3 text-blue-700">
-                    <Icon size={21} />
-                  </div>
-                </div>
+        <div className="mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-pale-sky-100 text-pale-sky-700 rounded-xl flex items-center justify-center">
+              <MapPin size={20} />
+            </div>
 
-                <h2 className="text-3xl font-bold text-slate-800">
-                  {stat.value}
-                </h2>
-
-                <p className="mt-2 text-xs text-slate-500">
-                  {stat.subtitle}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Traffic Distribution */}
-        <div className="mb-8 rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-800">
-            Traffic Condition Distribution
-          </h2>
-          <p className="mb-6 mt-1 text-sm text-slate-500">
-            Current distribution of monitored roads
-          </p>
-
-          <div className="space-y-5">
-            {[
-              { name: "Free Flow", count: 156, color: "bg-green-500" },
-              { name: "Moderate Traffic", count: 42, color: "bg-yellow-500" },
-              { name: "Heavy Traffic", count: 25, color: "bg-orange-500" },
-              { name: "Gridlock", count: 25, color: "bg-red-500" },
-            ].map((item) => (
-              <div key={item.name}>
-                <div className="mb-2 flex justify-between text-sm">
-                  <span className="font-medium text-slate-700">
-                    {item.name}
-                  </span>
-                  <span className="font-bold text-slate-800">
-                    {item.count} roads
-                  </span>
-                </div>
-
-                <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={`h-full rounded-full ${item.color}`}
-                    style={{ width: `${(item.count / 248) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+            <div>
+              <h3 className="text-lg font-bold text-pale-sky-950">
+                Location-wise Traffic Analysis
+              </h3>
+              <p className="text-xs text-pale-sky-500 mt-1">
+                Traffic density across important Kochi locations
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Location Analytics */}
-        <div className="rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
-          <div className="mb-6">
-            <h2 className="text-lg font-bold text-slate-800">
-              Location-wise Traffic Analysis
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Traffic density across important Kochi locations
-            </p>
-          </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left">
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left">
-              <thead>
-                <tr className="border-b border-slate-200 text-sm text-slate-500">
-                  <th className="pb-4 font-semibold">Location</th>
-                  <th className="pb-4 font-semibold">Vehicles</th>
-                  <th className="pb-4 font-semibold">Traffic Level</th>
-                  <th className="pb-4 font-semibold">Density</th>
-                </tr>
-              </thead>
+            <thead>
+              <tr className="bg-pale-sky-50 text-xs uppercase tracking-wider text-pale-sky-500">
+                <th className="px-4 py-4 rounded-l-xl font-semibold">Location</th>
+                <th className="px-4 py-4 font-semibold">Vehicles</th>
+                <th className="px-4 py-4 font-semibold">Traffic Level</th>
+                <th className="px-4 py-4 rounded-r-xl font-semibold">Density</th>
+              </tr>
+            </thead>
 
-              <tbody>
-                {trafficData.map((item) => (
-                  <tr key={item.location} className="border-b border-slate-100">
-                    <td className="py-4 font-semibold text-slate-800">
-                      <span className="flex items-center gap-2">
-                        <MapPin size={16} className="text-blue-600" />
-                        {item.location}
-                      </span>
-                    </td>
+            <tbody>
+              {trafficData.map((item) => (
+                <tr
+                  key={item.location}
+                  className="border-b border-pale-sky-100 last:border-0 hover:bg-pale-sky-50/70 transition"
+                >
+                  <td className="px-4 py-4 font-semibold text-sm text-pale-sky-900">
+                    <span className="flex items-center gap-2">
+                      <MapPin size={16} className="text-pale-sky-500" />
+                      {item.location}
+                    </span>
+                  </td>
 
-                    <td className="py-4 text-sm text-slate-600">
-                      {item.vehicles}
-                    </td>
+                  <td className="px-4 py-4 text-sm font-medium text-pale-sky-700">
+                    {item.vehicles.toLocaleString()}
+                  </td>
 
-                    <td className="py-4">
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${getConditionStyle(item.condition)}`}>
-                        {item.condition}
-                      </span>
-                    </td>
+                  <td className="px-4 py-4">
+                    <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getConditionStyle(item.condition)}`}>
+                      {item.condition}
+                    </span>
+                  </td>
 
-                    <td className="py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-blue-600"
-                            style={{ width: `${item.percentage}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-slate-500">
-                          {item.percentage}%
-                        </span>
+                  <td className="px-4 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-20 overflow-hidden rounded-full bg-pale-sky-100">
+                        <div
+                          className="h-full rounded-full bg-pale-sky-600"
+                          style={{ width: `${item.percentage}%` }}
+                        />
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
 
-        {/* Peak Traffic */}
-        <div className="mt-8 rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-bold text-slate-800">
+                      <span className="text-xs font-semibold text-pale-sky-600">
+                        {item.percentage}%
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+
+          </table>
+        </div>
+      </section>
+
+      {/* Peak Traffic */}
+      <section className="bg-white rounded-2xl border border-pale-sky-200 p-5 md:p-6 shadow-sm">
+
+        <div className="mb-5">
+          <h3 className="text-lg font-bold text-pale-sky-950">
             Peak Traffic Information
-          </h2>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg bg-blue-50 p-5">
-              <Clock className="mb-3 text-blue-700" size={24} />
-              <p className="text-sm text-slate-500">Morning Peak</p>
-              <h3 className="mt-1 text-2xl font-bold text-slate-800">
-                08:00 AM – 10:00 AM
-              </h3>
-            </div>
-
-            <div className="rounded-lg bg-blue-50 p-5">
-              <Clock className="mb-3 text-blue-700" size={24} />
-              <p className="text-sm text-slate-500">Evening Peak</p>
-              <h3 className="mt-1 text-2xl font-bold text-slate-800">
-                05:00 PM – 07:00 PM
-              </h3>
-            </div>
-          </div>
+          </h3>
+          <p className="text-xs text-pale-sky-500 mt-1">
+            Common peak traffic periods
+          </p>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          IntelliTraffic AI · Traffic Analytics · Demo data
-        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
 
-      </div>
+          <div className="rounded-xl bg-pale-sky-50 border border-pale-sky-100 p-5">
+            <div className="w-10 h-10 rounded-xl bg-pale-sky-100 text-pale-sky-700 flex items-center justify-center mb-4">
+              <Clock size={21} />
+            </div>
+
+            <p className="text-sm font-medium text-pale-sky-500">
+              Morning Peak
+            </p>
+
+            <h4 className="mt-2 text-xl md:text-2xl font-bold text-pale-sky-900">
+              08:00 AM – 10:00 AM
+            </h4>
+          </div>
+
+          <div className="rounded-xl bg-pale-sky-50 border border-pale-sky-100 p-5">
+            <div className="w-10 h-10 rounded-xl bg-pale-sky-100 text-pale-sky-700 flex items-center justify-center mb-4">
+              <Clock size={21} />
+            </div>
+
+            <p className="text-sm font-medium text-pale-sky-500">
+              Evening Peak
+            </p>
+
+            <h4 className="mt-2 text-xl md:text-2xl font-bold text-pale-sky-900">
+              05:00 PM – 07:00 PM
+            </h4>
+          </div>
+
+        </div>
+      </section>
+
+      <p className="text-center text-xs text-pale-sky-400 py-2">
+        IntelliTraffic AI · Traffic Analytics · Demo data
+      </p>
+
     </div>
-  );
+  )
 }
 
-export default TrafficAnalytics;
+export default TrafficAnalytics
