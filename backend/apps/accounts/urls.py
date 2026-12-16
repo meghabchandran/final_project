@@ -4,7 +4,8 @@ from .views import (
     UserLoginView,
     CookieTokenRefreshView,
     UserLogoutView,
-    csrf_token_view
+    csrf_token_view,
+    TrafficStaffCreateView
 )
 urlpatterns = [
     path(
@@ -31,5 +32,10 @@ urlpatterns = [
         'logout/',
         UserLogoutView.as_view(),
         name='user-logout'
+    ),
+    path(
+        'staff/',
+        TrafficStaffCreateView.as_view(),
+        name='staff-create'
     ),
 ]

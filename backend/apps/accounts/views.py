@@ -20,8 +20,11 @@ from rest_framework_simplejwt.settings import api_settings
 
 from .serializers import (
     UserRegistrationSerializer,
-    UserProfileSerializer
+    UserProfileSerializer,
+    TrafficStaffCreateSerializer
 )
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from .permissions import IsTrafficAdmin
 
 
 @method_decorator(csrf_protect, name='dispatch')
@@ -231,7 +234,7 @@ class UserLogoutView(APIView):
                 token = RefreshToken(refresh_token)
                 token.blacklist()
 
-            except InvalidToken:
+            except TokenError:
                 pass
 
         response = Response(
@@ -252,3 +255,29 @@ class UserLogoutView(APIView):
         )
 
         return response
+
+
+class TrafficStaffCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsTrafficAdmin]
+
+    def post(self, request):
+        serializer = TrafficStaffCreateSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+            staff = serializer.save()
+
+            return Response(
+                {
+                    "message": "Traffic Staff account created successfully.",
+                    "user": UserProfileSerializer(staff).data
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
