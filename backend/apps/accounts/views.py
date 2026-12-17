@@ -25,7 +25,7 @@ from .serializers import (
     ChangePasswordSerializer
 )
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .permissions import IsTrafficAdmin
+from .permissions import IsTrafficAdmin, HasCompletedPasswordChange
 
 
 @method_decorator(csrf_protect, name='dispatch')
@@ -259,7 +259,11 @@ class UserLogoutView(APIView):
 
 
 class TrafficStaffCreateView(APIView):
-    permission_classes = [IsAuthenticated, IsTrafficAdmin]
+    permission_classes = [
+        IsAuthenticated,
+        HasCompletedPasswordChange,
+        IsTrafficAdmin
+    ]
 
     def post(self, request):
         serializer = TrafficStaffCreateSerializer(

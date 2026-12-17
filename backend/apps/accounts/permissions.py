@@ -13,3 +13,18 @@ class IsTrafficAdmin(BasePermission):
             and request.user.is_authenticated
             and request.user.role == "traffic_admin"
         )
+
+
+class HasCompletedPasswordChange(BasePermission):
+    """
+    Allows access only if the user has changed their temporary password.
+    """
+
+    message = "You must change your temporary password before accessing this resource."
+
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and not request.user.must_change_password
+        )
