@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-
+from django.contrib.auth.password_validation import validate_password
 
 User = get_user_model()
 
@@ -163,3 +163,41 @@ class TrafficStaffCreateSerializer(serializers.ModelSerializer):
             must_change_password=True,
             **validated_data
         )
+
+class ChangePasswordSerializer(serializers.Serializer):
+
+    current_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
+
+    new_password = serializers.CharField(
+        write_only=True,
+        min_length=8,
+        trim_whitespace=False
+    )
+
+    confirm_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
+
+    def validate(self, data):
+        user = self.context["request"].user
+
+        # Verify current password
+        if not user.check_password(data["current_password"]):
+            raise serializers.ValidationError({
+                "current_password": "Current password is incorrect."
+            })
+
+        # Verify new password confirmation
+        if data["new_password"] != data["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": "New passwords do not match."
+            })
+
+        # Apply Django password validators
+        validate_password(data["new_password"], user=user)
+
+        return data

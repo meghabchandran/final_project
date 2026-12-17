@@ -21,7 +21,8 @@ from rest_framework_simplejwt.settings import api_settings
 from .serializers import (
     UserRegistrationSerializer,
     UserProfileSerializer,
-    TrafficStaffCreateSerializer
+    TrafficStaffCreateSerializer,
+    ChangePasswordSerializer
 )
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from .permissions import IsTrafficAdmin
@@ -281,3 +282,61 @@ class TrafficStaffCreateView(APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user = request.user
+        new_password = serializer.validated_data["new_password"]
+
+        # Save the new password
+        user.set_password(new_password)
+        user.must_change_password = False
+        user.save(update_fields=["password", "must_change_password"])
+
+        # Invalidate the refresh token
+        refresh_token = request.COOKIES.get("refresh_token")
+
+        if refresh_token:
+            try:
+                token = RefreshToken(refresh_token)
+                token.blacklist()
+            except TokenError:
+                pass
+
+        # Clear authentication cookies
+        response = Response(
+            {
+                "message": "Password changed successfully. Please log in again."
+            },
+            status=status.HTTP_200_OK
+        )
+
+        response.delete_cookie(
+            "access_token",
+            path="/",
+            samesite="Lax"
+        )
+
+        response.delete_cookie(
+            "refresh_token",
+            path="/",
+            samesite="Lax"
+        )
+
+        return response
