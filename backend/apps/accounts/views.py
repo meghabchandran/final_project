@@ -129,6 +129,25 @@ class UserLoginView(APIView):
 
         return response
 
+
+class CurrentUserView(APIView):
+    """
+    Returns the profile of the currently authenticated user.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        serializer = UserProfileSerializer(request.user)
+
+        return Response(
+            {
+                "user": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
 @method_decorator(csrf_protect, name='dispatch')
 class CookieTokenRefreshView(APIView):
 
