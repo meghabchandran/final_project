@@ -28,3 +28,16 @@ class HasCompletedPasswordChange(BasePermission):
             and request.user.is_authenticated
             and not request.user.must_change_password
         )
+
+
+class IsTrafficStaff(BasePermission):
+    """
+    Allows access only to authenticated Traffic Staff users.
+    """
+
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == "traffic_staff"
+        )

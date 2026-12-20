@@ -7,6 +7,8 @@ from .views import (
     UserLogoutView,
     csrf_token_view,
     TrafficStaffCreateView,
+    AmbulanceCreateView,
+    HospitalCreateView,
     ChangePasswordView
 )
 urlpatterns = [
@@ -50,4 +52,13 @@ urlpatterns = [
         CurrentUserView.as_view(),
         name='current-user'
     ),
+    path(
+        'ambulance/',
+        AmbulanceCreateView.as_view(),
+        name="ambulance-create"
+    ),
+    path('hospital/',
+         HospitalCreateView.as_view(),
+         name="hospital-create"
+        ),
 ]

@@ -22,10 +22,16 @@ from .serializers import (
     UserRegistrationSerializer,
     UserProfileSerializer,
     TrafficStaffCreateSerializer,
+    AmbulanceCreateSerializer,
+    HospitalCreateSerializer,
     ChangePasswordSerializer
 )
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .permissions import IsTrafficAdmin, HasCompletedPasswordChange
+from .permissions import (
+    IsTrafficAdmin,
+    IsTrafficStaff,
+    HasCompletedPasswordChange
+)
 
 
 @method_decorator(csrf_protect, name='dispatch')
@@ -297,6 +303,64 @@ class TrafficStaffCreateView(APIView):
                 {
                     "message": "Traffic Staff account created successfully.",
                     "user": UserProfileSerializer(staff).data
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+class AmbulanceCreateView(APIView):
+    permission_classes = [
+        IsAuthenticated,
+        HasCompletedPasswordChange,
+        IsTrafficStaff
+    ]
+
+    def post(self, request):
+        serializer = AmbulanceCreateSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+            ambulance = serializer.save()
+            return Response(
+                {
+                    "message": "Ambulance account created successfully.",
+                    "user": UserProfileSerializer(ambulance).data
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+class HospitalCreateView(APIView):
+    permission_classes = [
+        IsAuthenticated,
+        HasCompletedPasswordChange,
+        IsTrafficStaff
+    ]
+
+    def post(self, request):
+        serializer = HospitalCreateSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+            hospital = serializer.save()
+            return Response(
+                {
+                    "message": "Hospital account created successfully.",
+                    "user": UserProfileSerializer(hospital).data
                 },
                 status=status.HTTP_201_CREATED
             )
