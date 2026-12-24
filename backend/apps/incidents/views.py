@@ -3,11 +3,11 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .permissions import IsCitizen
-from .serializers import IncidentCreateSerializer
+from .permissions import IsCitizen,IsAmbulance
+from .serializers import IncidentCreateSerializer,IncidentMonitoringSerializer,IncidentAvailableSerializer
 from .models import Incident
-from apps.accounts.permissions import IsTrafficAdmin
-from .serializers import IncidentMonitoringSerializer
+from apps.accounts.permissions import IsTrafficAdmin,HasCompletedPasswordChange
+
 
 
 class IncidentCreateView(APIView):
@@ -63,6 +63,31 @@ class TrafficAdminIncidentMonitoringView(APIView):
         ).order_by("-created_at")
 
         serializer = IncidentMonitoringSerializer(
+            incidents,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+class AmbulanceAvailableIncidentView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        HasCompletedPasswordChange,
+        IsAmbulance,
+    ]
+
+    def get(self, request):
+
+        incidents = Incident.objects.filter(
+            status="reported",
+            assigned_ambulance__isnull=True
+        ).order_by("-created_at")
+
+        serializer = IncidentAvailableSerializer(
             incidents,
             many=True
         )

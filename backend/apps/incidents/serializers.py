@@ -68,3 +68,17 @@ class IncidentMonitoringSerializer(serializers.ModelSerializer):
             "committed_at",
             "closed_at",
         ]
+
+class IncidentAvailableSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "description",
+            "latitude",
+            "longitude",
+            "status",
+            "patient_condition",
+            "created_at",
+        ]
