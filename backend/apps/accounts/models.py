@@ -33,12 +33,6 @@ class User(AbstractUser):
         blank=True
     )
 
-    # Hospital-specific information
-    speciality = models.CharField(
-        max_length=100,
-        blank=True
-    )
-
     rating = models.FloatField(
         null=True,
         blank=True

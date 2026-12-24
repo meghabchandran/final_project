@@ -50,7 +50,9 @@ INSTALLED_APPS = [
     'corsheaders',
     'apps.notifications',
     'apps.accounts',
+    'apps.incidents',
     'rest_framework_simplejwt.token_blacklist',
+    
 ]
 
 MIDDLEWARE = [

@@ -14,7 +14,7 @@ class CustomUserAdmin(UserAdmin):
                 "phone",
                 "latitude",
                 "longitude",
-                "speciality",
+                
                 "rating",
                 "created_by",
                 "must_change_password",
