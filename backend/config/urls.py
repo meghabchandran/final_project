@@ -23,5 +23,8 @@ urlpatterns = [
 
     # Accounts API
     path('api/accounts/', include('apps.accounts.urls')),
+
+    # Incidents API
+    path('api/incidents/', include('apps.incidents.urls')),
 ]
 
