@@ -38,3 +38,33 @@ class IncidentCreateSerializer(serializers.ModelSerializer):
             reporter=self.context["request"].user,
             **validated_data
         )
+
+class IncidentMonitoringSerializer(serializers.ModelSerializer):
+
+    reporter_username = serializers.CharField(
+        source="reporter.username",
+        read_only=True
+    )
+
+    ambulance_username = serializers.CharField(
+        source="assigned_ambulance.username",
+        read_only=True,
+        allow_null=True
+    )
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "reporter_username",
+            "description",
+            "latitude",
+            "longitude",
+            "status",
+            "patient_condition",
+            "ambulance_username",
+            "created_at",
+            "updated_at",
+            "committed_at",
+            "closed_at",
+        ]
