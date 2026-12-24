@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from .permissions import IsCitizen
 from .serializers import IncidentCreateSerializer
+from .models import Incident
 
 
 class IncidentCreateView(APIView):
@@ -30,3 +31,20 @@ class IncidentCreateView(APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
+
+class CitizenIncidentHistoryView(APIView):
+
+    permission_classes = [IsAuthenticated, IsCitizen]
+
+    def get(self, request):
+
+        incidents = Incident.objects.filter(
+            reporter=request.user
+        ).order_by("-created_at")
+
+        serializer = IncidentCreateSerializer(
+            incidents,
+            many=True
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
