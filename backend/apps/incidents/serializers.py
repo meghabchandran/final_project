@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Incident
+from .models import Incident,PatientConditionUpdate
 
 
 class IncidentCreateSerializer(serializers.ModelSerializer):
@@ -98,4 +98,27 @@ class IncidentClaimSerializer(serializers.ModelSerializer):
             "assigned_ambulance",
             "ambulance_username",
             "committed_at",
+        ]
+
+class PatientConditionUpdateSerializer(serializers.ModelSerializer):
+
+    ambulance_username = serializers.CharField(
+        source="ambulance.username",
+        read_only=True
+    )
+
+    class Meta:
+        model = PatientConditionUpdate
+        fields = [
+            "id",
+            "incident",
+            "ambulance_username",
+            "patient_condition",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "incident",
+            "ambulance_username",
+            "created_at",
         ]

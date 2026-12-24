@@ -8,12 +8,14 @@ from .serializers import (
     IncidentCreateSerializer,
     IncidentMonitoringSerializer,
     IncidentAvailableSerializer,
-    IncidentClaimSerializer
+    IncidentClaimSerializer,
+    PatientConditionUpdateSerializer
 )
-from .models import Incident
+from .models import Incident,PatientConditionUpdate
 from apps.accounts.permissions import IsTrafficAdmin,HasCompletedPasswordChange
 from django.db import transaction
 from django.utils import timezone
+
 
 
 
@@ -159,6 +161,82 @@ class AmbulanceClaimIncidentView(APIView):
             {
                 "message": "Incident successfully claimed.",
                 "incident": serializer.data,
+            },
+            status=status.HTTP_200_OK
+        )
+
+class AmbulancePatientConditionUpdateView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        HasCompletedPasswordChange,
+        IsAmbulance,
+    ]
+
+    def patch(self, request, incident_id):
+
+        serializer = PatientConditionUpdateSerializer(
+            data=request.data
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        with transaction.atomic():
+
+            try:
+                incident = Incident.objects.select_for_update().get(
+                    pk=incident_id
+                )
+            except Incident.DoesNotExist:
+                return Response(
+                    {"detail": "Incident not found."},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Only the ambulance assigned to this incident can update it.
+            if incident.assigned_ambulance_id != request.user.id:
+                return Response(
+                    {
+                        "detail": (
+                            "You are not assigned to this incident."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            # Do not allow updates after the incident is closed/cancelled.
+            if incident.status in ["closed", "cancelled"]:
+                return Response(
+                    {
+                        "detail": (
+                            "Patient condition cannot be updated "
+                            "for a closed or cancelled incident."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            condition = serializer.validated_data["patient_condition"]
+
+            # Update the current condition on the incident.
+            incident.patient_condition = condition
+            incident.save(update_fields=["patient_condition", "updated_at"])
+
+            # Preserve the condition change in the history table.
+            condition_update = PatientConditionUpdate.objects.create(
+                incident=incident,
+                ambulance=request.user,
+                patient_condition=condition,
+            )
+
+        response_serializer = PatientConditionUpdateSerializer(
+            condition_update
+        )
+
+        return Response(
+            {
+                "message": "Patient condition updated successfully.",
+                "update": response_serializer.data,
             },
             status=status.HTTP_200_OK
         )
