@@ -122,3 +122,14 @@ class PatientConditionUpdateSerializer(serializers.ModelSerializer):
             "ambulance_username",
             "created_at",
         ]
+
+class IncidentClosureSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "status",
+            "closed_at",
+        ]
+        read_only_fields = fields

@@ -9,7 +9,8 @@ from .serializers import (
     IncidentMonitoringSerializer,
     IncidentAvailableSerializer,
     IncidentClaimSerializer,
-    PatientConditionUpdateSerializer
+    PatientConditionUpdateSerializer,
+    IncidentClosureSerializer
 )
 from .models import Incident,PatientConditionUpdate
 from apps.accounts.permissions import IsTrafficAdmin,HasCompletedPasswordChange
@@ -237,6 +238,72 @@ class AmbulancePatientConditionUpdateView(APIView):
             {
                 "message": "Patient condition updated successfully.",
                 "update": response_serializer.data,
+            },
+            status=status.HTTP_200_OK
+        )
+
+class AmbulanceCloseIncidentView(APIView):
+
+    permission_classes = [
+        IsAuthenticated,
+        HasCompletedPasswordChange,
+        IsAmbulance,
+    ]
+
+    def post(self, request, incident_id):
+
+        with transaction.atomic():
+
+            try:
+                incident = Incident.objects.select_for_update().get(
+                    pk=incident_id
+                )
+            except Incident.DoesNotExist:
+                return Response(
+                    {"detail": "Incident not found."},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Only the assigned ambulance can close the incident.
+            if incident.assigned_ambulance_id != request.user.id:
+                return Response(
+                    {
+                        "detail": (
+                            "You are not assigned to this incident."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            # Closure is allowed only after hospital selection.
+            if incident.status != "hospital_selected":
+                return Response(
+                    {
+                        "detail": (
+                            "Only incidents with a selected hospital "
+                            "can be closed."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            incident.status = "closed"
+            incident.closed_at = timezone.now()
+
+            incident.save(
+                update_fields=[
+                    "status",
+                    "closed_at",
+                    "updated_at",
+                ]
+            )
+
+        serializer = IncidentClosureSerializer(incident)
+
+        return Response(
+            {
+                "message": "Incident successfully closed.",
+                "incident": serializer.data,
             },
             status=status.HTTP_200_OK
         )
