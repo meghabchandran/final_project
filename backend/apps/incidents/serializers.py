@@ -82,3 +82,20 @@ class IncidentAvailableSerializer(serializers.ModelSerializer):
             "patient_condition",
             "created_at",
         ]
+
+class IncidentClaimSerializer(serializers.ModelSerializer):
+
+    ambulance_username = serializers.CharField(
+        source="assigned_ambulance.username",
+        read_only=True
+    )
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "status",
+            "assigned_ambulance",
+            "ambulance_username",
+            "committed_at",
+        ]

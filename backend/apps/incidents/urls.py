@@ -4,6 +4,7 @@ from .views import (
     CitizenIncidentHistoryView,
     TrafficAdminIncidentMonitoringView,
     AmbulanceAvailableIncidentView,
+    AmbulanceClaimIncidentView,
 )
 
 urlpatterns = [
@@ -25,5 +26,11 @@ urlpatterns = [
         "available/",
         AmbulanceAvailableIncidentView.as_view(),
         name="ambulance-available-incidents"
+    ),
+
+    path(
+        "<int:incident_id>/claim/",
+        AmbulanceClaimIncidentView.as_view(),
+        name="ambulance-claim-incident"
     ),
 ]
