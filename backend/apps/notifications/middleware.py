@@ -1,3 +1,4 @@
+from http.cookies import SimpleCookie
 from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
@@ -16,9 +17,20 @@ def get_user(token):
         return AnonymousUser()
 
 
+def _token_from_scope(scope):
+    headers = dict(scope.get("headers", []))
+    cookie_header = headers.get(b"cookie", b"").decode()
+    if cookie_header:
+        cookie = SimpleCookie()
+        cookie.load(cookie_header)
+        if "access_token" in cookie:
+            return cookie["access_token"].value
+    query = parse_qs(scope["query_string"].decode())
+    return query.get("token", [None])[0]
+
+
 class JWTAuthMiddleware(BaseMiddleware):
     async def __call__(self, scope, receive, send):
-        query = parse_qs(scope["query_string"].decode())
-        token = query.get("token", [None])[0]
+        token = _token_from_scope(scope)
         scope["user"] = await get_user(token) if token else AnonymousUser()
         return await super().__call__(scope, receive, send)
