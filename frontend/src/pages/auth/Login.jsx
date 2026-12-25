@@ -1,6 +1,6 @@
 
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
   User,
@@ -13,103 +13,125 @@ import {
   Activity,
   Radio,
   Zap,
-} from 'lucide-react'
+} from "lucide-react";
 
-import api from '../../api/axiosClient'
+import api, { initializeCSRF } from "../../api/axiosClient";
 
 function Login() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const dashboardRoutes = {
-    traffic_admin: '/authority',
-    traffic_staff: '/staff/dashboard',
-    public: '/citizen',
-    ambulance: '/ambulance',
-    hospital: '/hospital',
-  }
+    traffic_admin: "/authority",
+    traffic_staff: "/staff/dashboard",
+    public: "/citizen",
+    ambulance: "/ambulance",
+    hospital: "/hospital",
+  };
 
   const handleLogin = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
+    e.preventDefault();
+    setError("");
+
+    if (!username.trim() || !password) {
+      setError("Please enter your username and password.");
+      return;
+    }
+
+    setLoading(true);
 
     try {
-      // TEMPORARY CITIZEN DEMO LOGIN
-      if (
-        username.trim() === 'citizen' &&
-        password === 'citizen123'
-      ) {
-        navigate('/citizen', { replace: true })
-        return
-      }
+      // 1. Initialize CSRF protection.
+      await initializeCSRF();
 
-      // REAL BACKEND LOGIN
+      // 2. Authenticate with the backend.
       const loginResponse = await api.post(
-        '/api/accounts/login/',
+        "/api/accounts/login/",
         {
           username: username.trim(),
           password,
         }
-      )
+      );
 
-      const meResponse = await api.get('/api/accounts/me/')
+      const loginData = loginResponse.data || {};
 
-      const loginData = loginResponse.data || {}
-      const userData = meResponse.data?.user || meResponse.data
+      // 3. Retrieve the authenticated user's profile.
+      const meResponse = await api.get("/api/accounts/me/");
 
+      const meData = meResponse.data || {};
+
+      const userData =
+        meData.user ||
+        meData ||
+        loginData.user;
+
+      // 4. Check whether the user must change their password.
       const mustChangePassword =
         loginData.must_change_password === true ||
-        userData?.must_change_password === true
+        loginData.user?.must_change_password === true ||
+        meData.must_change_password === true ||
+        userData?.must_change_password === true;
 
       if (mustChangePassword) {
-        navigate('/change-password', { replace: true })
-        return
+        navigate("/change-password", { replace: true });
+        return;
       }
 
-      const role = userData?.role
-      const destination = dashboardRoutes[role]
+      // 5. Determine the dashboard using the backend role.
+      const role = userData?.role;
+      const destination = dashboardRoutes[role];
 
       if (!destination) {
-        setError('Your account role is not recognized.')
-        return
+        setError(
+          "Your account role is not recognized. Please contact the administrator."
+        );
+        return;
       }
 
-      navigate(destination, { replace: true })
+      // 6. Navigate to the appropriate dashboard.
+      navigate(destination, { replace: true });
     } catch (err) {
-      console.error('Login error:', err)
+      console.error("Login error:", err);
 
-      if (err.response?.status === 401) {
-        setError('Invalid username or password.')
-      } else if (err.response?.status === 403) {
-        setError('Access denied. Please check your account.')
-      } else if (!err.response) {
-        setError(
-          'Unable to connect to the server. Use the demo credentials to test the frontend.'
-        )
-      } else {
-        const data = err.response.data
+      if (err.response?.status === 400) {
+        const data = err.response.data;
+
         const message =
           data?.detail ||
           data?.message ||
-          data?.non_field_errors?.[0] ||
-          'Login failed. Please try again.'
+          data?.non_field_errors?.[0];
 
         setError(
-          typeof message === 'string'
+          typeof message === "string"
             ? message
-            : 'Please check your login details.'
-        )
+            : "Please provide valid login details."
+        );
+      } else if (err.response?.status === 401) {
+        setError("Invalid username or password.");
+      } else if (err.response?.status === 403) {
+        setError(
+          "Your account is inactive or access has been denied."
+        );
+      } else if (!err.response) {
+        setError(
+          "Unable to connect to the server. Please check your backend connection."
+        );
+      } else {
+        setError(
+          err.response.data?.detail ||
+          err.response.data?.message ||
+          "Login failed. Please try again."
+        );
       }
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <main className="auth-page">
@@ -120,9 +142,12 @@ function Login() {
           <div className="auth-brand-icon">
             <ShieldCheck size={27} strokeWidth={2.2} />
           </div>
+
           <div>
             <span className="auth-brand-name">IntelliTraffic</span>
-            <span className="auth-brand-tag">AI MOBILITY INTELLIGENCE</span>
+            <span className="auth-brand-tag">
+              AI MOBILITY INTELLIGENCE
+            </span>
           </div>
         </header>
 
@@ -148,9 +173,12 @@ function Login() {
               <div className="auth-feature-icon">
                 <Activity size={19} />
               </div>
+
               <div>
                 <strong>Traffic intelligence</strong>
-                <span>Monitor and understand road conditions.</span>
+                <span>
+                  Monitor and understand road conditions.
+                </span>
               </div>
             </div>
 
@@ -158,9 +186,12 @@ function Login() {
               <div className="auth-feature-icon">
                 <Radio size={19} />
               </div>
+
               <div>
                 <strong>Real-time coordination</strong>
-                <span>Connect authorities and emergency teams.</span>
+                <span>
+                  Connect authorities and emergency teams.
+                </span>
               </div>
             </div>
 
@@ -168,9 +199,12 @@ function Login() {
               <div className="auth-feature-icon">
                 <Zap size={19} />
               </div>
+
               <div>
                 <strong>AI-powered decisions</strong>
-                <span>Support faster and smarter responses.</span>
+                <span>
+                  Support faster and smarter responses.
+                </span>
               </div>
             </div>
           </div>
@@ -197,24 +231,15 @@ function Login() {
         <div className="auth-card">
           <div className="auth-form-heading">
             <span className="auth-overline">WELCOME BACK</span>
-            <h2>Sign in to continue<span>.</span></h2>
+
+            <h2>
+              Sign in to continue<span>.</span>
+            </h2>
+
             <p>
               Enter your credentials to access your IntelliTraffic
               workspace.
             </p>
-          </div>
-
-          <div className="auth-demo-notice">
-            <div className="auth-demo-icon">
-              <ShieldCheck size={19} />
-            </div>
-            <div>
-              <strong>Frontend demo access</strong>
-              <span>
-                Username: <b>citizen</b> &nbsp;·&nbsp;
-                Password: <b>citizen123</b>
-              </span>
-            </div>
           </div>
 
           {error && (
@@ -232,6 +257,7 @@ function Login() {
 
               <div className="auth-input-wrap">
                 <User size={19} />
+
                 <input
                   id="login-username"
                   type="text"
@@ -246,13 +272,16 @@ function Login() {
             </div>
 
             <div className="auth-field">
-              <label htmlFor="login-password">Password</label>
+              <label htmlFor="login-password">
+                Password
+              </label>
 
               <div className="auth-input-wrap">
                 <Lock size={19} />
+
                 <input
                   id="login-password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -264,11 +293,19 @@ function Login() {
                 <button
                   className="auth-password-toggle"
                   type="button"
-                  onClick={() => setShowPassword((previous) => !previous)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() =>
+                    setShowPassword((previous) => !previous)
+                  }
+                  aria-label={
+                    showPassword ? "Hide password" : "Show password"
+                  }
                   disabled={loading}
                 >
-                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  {showPassword ? (
+                    <EyeOff size={19} />
+                  ) : (
+                    <Eye size={19} />
+                  )}
                 </button>
               </div>
             </div>
@@ -280,7 +317,10 @@ function Login() {
             >
               {loading ? (
                 <>
-                  <Loader2 size={19} className="auth-spinner" />
+                  <Loader2
+                    size={19}
+                    className="auth-spinner"
+                  />
                   Signing you in...
                 </>
               ) : (
@@ -294,6 +334,7 @@ function Login() {
 
           <div className="auth-register-link">
             <span>New to IntelliTraffic?</span>
+
             <Link to="/register">
               Create citizen account <ArrowRight size={15} />
             </Link>
@@ -310,7 +351,7 @@ function Login() {
         </p>
       </section>
     </main>
-  )
+  );
 }
 
-export default Login
+export default Login;

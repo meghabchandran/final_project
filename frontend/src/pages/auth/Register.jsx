@@ -1,6 +1,6 @@
 
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
   User,
@@ -16,121 +16,165 @@ import {
   Activity,
   Radio,
   Zap,
-} from 'lucide-react'
+} from "lucide-react";
 
-import api from '../../api/axiosClient'
+import api, { initializeCSRF } from "../../api/axiosClient";
 
 function Register() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    first_name: '',
-    last_name: '',
-    username: '',
-    email: '',
-    phone: '',
-    password: '',
-    password_confirm: '',
-  })
+    first_name: "",
+    last_name: "",
+    username: "",
+    email: "",
+    phone: "",
+    password: "",
+    password_confirm: "",
+  });
 
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState(false)
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   const passwordsMismatch =
     formData.password_confirm.length > 0 &&
-    formData.password !== formData.password_confirm
+    formData.password !== formData.password_confirm;
 
   const phoneError =
-    formData.phone.length > 0 && formData.phone.length !== 10
+    formData.phone.length > 0 && formData.phone.length !== 10;
 
   const handleChange = (e) => {
-    const { name, value } = e.target
+    const { name, value } = e.target;
 
-    if (name === 'phone') {
-      const digitsOnly = value.replace(/\D/g, '').slice(0, 10)
+    if (name === "phone") {
+      const digitsOnly = value.replace(/\D/g, "").slice(0, 10);
 
       setFormData((previous) => ({
         ...previous,
         phone: digitsOnly,
-      }))
+      }));
     } else {
       setFormData((previous) => ({
         ...previous,
         [name]: value,
-      }))
+      }));
     }
 
-    setError('')
-  }
+    setError("");
+  };
+
+  // Convert Django REST Framework validation responses into readable messages.
+  const getErrorMessage = (data) => {
+    if (!data) {
+      return "Registration failed. Please check your details.";
+    }
+
+    if (typeof data === "string") {
+      return data;
+    }
+
+    if (data.detail) {
+      return data.detail;
+    }
+
+    if (data.message) {
+      return data.message;
+    }
+
+    const messages = Object.entries(data).flatMap(([field, value]) => {
+      const values = Array.isArray(value) ? value : [value];
+
+      return values.map((message) => {
+        const fieldName =
+          field === "non_field_errors"
+            ? ""
+            : `${field.replaceAll("_", " ")}: `;
+
+        return `${fieldName}${typeof message === "string" ? message : JSON.stringify(message)}`;
+      });
+    });
+
+    return (
+      messages.join(" ") ||
+      "Registration failed. Please check your details."
+    );
+  };
 
   const handleRegister = async (e) => {
-    e.preventDefault()
-    setError('')
+    e.preventDefault();
+    setError("");
+
+    if (!formData.username.trim()) {
+      setError("Please enter a username.");
+      return;
+    }
 
     if (formData.phone.length !== 10) {
-      setError('Phone number must contain exactly 10 digits.')
-      return
+      setError("Phone number must contain exactly 10 digits.");
+      return;
     }
 
     if (formData.password.length < 8) {
-      setError('Password must contain at least 8 characters.')
-      return
+      setError("Password must contain at least 8 characters.");
+      return;
     }
 
     if (formData.password !== formData.password_confirm) {
-      setError('Passwords do not match.')
-      return
+      setError("Passwords do not match.");
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
 
     try {
-      await api.post('/api/accounts/register/', formData)
-      setSuccess(true)
+      // Obtain the CSRF cookie before sending the registration request.
+      await initializeCSRF();
+
+      // Send only fields supported by the citizen registration API.
+      // The backend assigns the public role automatically.
+      const registrationData = {
+        username: formData.username.trim(),
+        password: formData.password,
+        password_confirm: formData.password_confirm,
+        first_name: formData.first_name.trim(),
+        last_name: formData.last_name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone,
+      };
+
+      await api.post("/api/accounts/register/", registrationData);
+
+      // Registration does not automatically log the user in.
+      setSuccess(true);
     } catch (err) {
-      console.error('Registration error:', err)
+      console.error("Registration error:", err);
 
       if (!err.response) {
         setError(
-          'Cannot connect to the backend. Please make sure the Django server is running.'
-        )
+          "Cannot connect to the backend. Please make sure the Django server is running."
+        );
       } else {
-        const data = err.response.data
-
-        const messages = Object.entries(data || {}).flatMap(
-          ([field, value]) => {
-            const values = Array.isArray(value) ? value : [value]
-
-            return values.map((message) =>
-              `${field.replaceAll('_', ' ')}: ${String(message)}`
-            )
-          }
-        )
-
-        setError(
-          messages.join(' ') ||
-          'Registration failed. Please check your details.'
-        )
+        setError(getErrorMessage(err.response.data));
       }
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const renderPasswordToggle = (visible, toggle) => (
     <button
       className="auth-password-toggle"
       type="button"
       onClick={toggle}
-      aria-label={visible ? 'Hide password' : 'Show password'}
+      aria-label={visible ? "Hide password" : "Show password"}
       disabled={loading}
     >
       {visible ? <EyeOff size={19} /> : <Eye size={19} />}
     </button>
-  )
+  );
 
   return (
     <main className="auth-page auth-register-page">
@@ -143,7 +187,9 @@ function Register() {
           </div>
           <div>
             <span className="auth-brand-name">IntelliTraffic</span>
-            <span className="auth-brand-tag">AI MOBILITY INTELLIGENCE</span>
+            <span className="auth-brand-tag">
+              AI MOBILITY INTELLIGENCE
+            </span>
           </div>
         </header>
 
@@ -172,7 +218,9 @@ function Register() {
               </div>
               <div>
                 <strong>Stay traffic-aware</strong>
-                <span>Access road conditions and traffic updates.</span>
+                <span>
+                  Access road conditions and traffic updates.
+                </span>
               </div>
             </div>
 
@@ -182,7 +230,9 @@ function Register() {
               </div>
               <div>
                 <strong>Report road incidents</strong>
-                <span>Help authorities respond to emergencies.</span>
+                <span>
+                  Help authorities respond to emergencies.
+                </span>
               </div>
             </div>
 
@@ -192,7 +242,9 @@ function Register() {
               </div>
               <div>
                 <strong>Travel smarter</strong>
-                <span>Make informed decisions about your journeys.</span>
+                <span>
+                  Make informed decisions about your journeys.
+                </span>
               </div>
             </div>
           </div>
@@ -237,7 +289,7 @@ function Register() {
               <button
                 className="auth-submit"
                 type="button"
-                onClick={() => navigate('/login', { replace: true })}
+                onClick={() => navigate("/login", { replace: true })}
               >
                 Continue to Login
                 <ArrowRight size={19} />
@@ -250,7 +302,9 @@ function Register() {
                   CITIZEN REGISTRATION
                 </span>
 
-                <h2>Create your account<span>.</span></h2>
+                <h2>
+                  Create your account<span>.</span>
+                </h2>
 
                 <p>
                   Fill in your details to join IntelliTraffic AI.
@@ -264,10 +318,15 @@ function Register() {
                 </div>
               )}
 
-              <form className="auth-form auth-register-form" onSubmit={handleRegister}>
+              <form
+                className="auth-form auth-register-form"
+                onSubmit={handleRegister}
+              >
                 <div className="auth-register-grid">
                   <div className="auth-field">
-                    <label htmlFor="register-first-name">First name</label>
+                    <label htmlFor="register-first-name">
+                      First name
+                    </label>
                     <div className="auth-input-wrap">
                       <User size={18} />
                       <input
@@ -285,7 +344,9 @@ function Register() {
                   </div>
 
                   <div className="auth-field">
-                    <label htmlFor="register-last-name">Last name</label>
+                    <label htmlFor="register-last-name">
+                      Last name
+                    </label>
                     <div className="auth-input-wrap">
                       <User size={18} />
                       <input
@@ -304,7 +365,9 @@ function Register() {
                 </div>
 
                 <div className="auth-field">
-                  <label htmlFor="register-username">Username</label>
+                  <label htmlFor="register-username">
+                    Username
+                  </label>
                   <div className="auth-input-wrap">
                     <User size={18} />
                     <input
@@ -322,7 +385,9 @@ function Register() {
                 </div>
 
                 <div className="auth-field">
-                  <label htmlFor="register-email">Email address</label>
+                  <label htmlFor="register-email">
+                    Email address
+                  </label>
                   <div className="auth-input-wrap">
                     <Mail size={18} />
                     <input
@@ -340,7 +405,9 @@ function Register() {
                 </div>
 
                 <div className="auth-field">
-                  <label htmlFor="register-phone">Phone number</label>
+                  <label htmlFor="register-phone">
+                    Phone number
+                  </label>
                   <div className="auth-input-wrap">
                     <Phone size={18} />
                     <input
@@ -374,12 +441,14 @@ function Register() {
                 </div>
 
                 <div className="auth-field">
-                  <label htmlFor="register-password">Password</label>
+                  <label htmlFor="register-password">
+                    Password
+                  </label>
                   <div className="auth-input-wrap">
                     <Lock size={18} />
                     <input
                       id="register-password"
-                      type={showPassword ? 'text' : 'password'}
+                      type={showPassword ? "text" : "password"}
                       name="password"
                       placeholder="Create a password"
                       value={formData.password}
@@ -391,7 +460,8 @@ function Register() {
                     />
                     {renderPasswordToggle(
                       showPassword,
-                      () => setShowPassword((previous) => !previous)
+                      () =>
+                        setShowPassword((previous) => !previous)
                     )}
                   </div>
 
@@ -408,7 +478,9 @@ function Register() {
                     <Lock size={18} />
                     <input
                       id="register-confirm-password"
-                      type={showConfirmPassword ? 'text' : 'password'}
+                      type={
+                        showConfirmPassword ? "text" : "password"
+                      }
                       name="password_confirm"
                       placeholder="Re-enter your password"
                       value={formData.password_confirm}
@@ -420,7 +492,10 @@ function Register() {
                     />
                     {renderPasswordToggle(
                       showConfirmPassword,
-                      () => setShowConfirmPassword((previous) => !previous)
+                      () =>
+                        setShowConfirmPassword(
+                          (previous) => !previous
+                        )
                     )}
                   </div>
 
@@ -448,7 +523,10 @@ function Register() {
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={19} className="auth-spinner" />
+                      <Loader2
+                        size={19}
+                        className="auth-spinner"
+                      />
                       Creating account...
                     </>
                   ) : (
@@ -480,7 +558,7 @@ function Register() {
         </p>
       </section>
     </main>
-  )
+  );
 }
 
-export default Register
+export default Register;
