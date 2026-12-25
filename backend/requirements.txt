@@ -24,7 +24,7 @@ pycparser==3.12
 PyJWT==2.15.1
 pyOpenSSL==26.5.1
 python-dotenv==1.2.4
-redis==8.2.0
+redis==5.2.1
 service-identity==26.1.0
 sqlparse==0.6.1
 Twisted==26.10.0
