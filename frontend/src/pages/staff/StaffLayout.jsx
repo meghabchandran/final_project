@@ -396,7 +396,13 @@ function StaffLayout() {
             <p className="mt-0.5 text-xs text-blue-200">Staff Member</p>
           </div>
         </div>
-
+        <button
+        type="button"
+        onClick={() => navigate("/change-password")}
+        className="mb-1 w-full rounded-xl px-3 py-2.5 text-left text-sm text-blue-100 hover:bg-white/10"
+        >
+        Change password
+      </button>
         <button
           type="button"
           onClick={() => navigate("/login")}

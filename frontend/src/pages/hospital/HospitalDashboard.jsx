@@ -114,6 +114,13 @@ function HospitalDashboard() {
         </nav>
 
         <button
+          onClick={() => navigate("/change-password")}
+          className="mx-4 rounded-xl px-4 py-3 text-left text-sm text-pale-sky-300 hover:bg-white/10"
+        >
+          Change password
+        </button>
+
+        <button
           onClick={() => navigate("/login", { replace: true })}
           className="m-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-300 hover:bg-red-500/10"
         >

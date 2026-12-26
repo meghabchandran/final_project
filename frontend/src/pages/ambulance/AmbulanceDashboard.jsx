@@ -115,6 +115,9 @@ function AmbulanceDashboard() {
   const account = (
     <>
       <span className="text-sm font-semibold text-pale-sky-200">Ambulance Driver</span>
+      <button onClick={() => navigate('/change-password')} className="text-sm px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">
+        Change password
+      </button>
       <button onClick={logout} className="flex items-center gap-2 text-sm px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">
         <LogOut size={16} /> Logout
       </button>
