@@ -1,554 +1,327 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { MapContainer, TileLayer, CircleMarker, Polyline, Tooltip } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
+import { useNavigate } from 'react-router-dom'
 import {
-  Ambulance,
-  MapPin,
-  Clock,
-  User,
-  Navigation,
-  CheckCircle,
-  XCircle,
-  Activity,
-  Menu,
-  X,
-  Phone,
-  ClipboardList,
+  Ambulance, Check, CheckCircle, ClipboardList, Clock, LogOut,
+  Menu, Navigation, Phone, ShieldCheck, X, XCircle,
 } from 'lucide-react'
 
+// DEMO REQUESTS - backend connection will be added later
+const initialRequests = [
+  { id: 1, patient: 'Emergency Patient 01', location: 'MG Road, Kochi', destination: 'Aster Medcity', distance: '4.5 km', status: 'Pending', phone: '9876543210' },
+  { id: 2, patient: 'Emergency Patient 02', location: 'Edappally Junction', destination: 'Amrita Hospital', distance: '3.2 km', status: 'Pending', phone: '9876543211' },
+]
+
+// Approximate demo coordinates
+const places = {
+  'MG Road, Kochi': [9.9816, 76.2999],
+  'Edappally Junction': [10.0261, 76.308],
+  'Aster Medcity': [10.0446, 76.279],
+  'Amrita Hospital': [10.0329, 76.2933],
+}
+
+// Keeps trip progress after a page refresh
+function useSaved(key, initial) {
+  const [value, setValue] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? initial
+    } catch {
+      return initial
+    }
+  })
+  useEffect(() => localStorage.setItem(key, JSON.stringify(value)), [key, value])
+  return [value, setValue]
+}
+
+function TripMap({ request }) {
+  const from = places[request.location]
+  const to = places[request.destination]
+  if (!from || !to) return null
+
+  return (
+    <div className="relative z-0 h-64 mt-5 rounded-xl overflow-hidden">
+      <MapContainer key={request.id} bounds={[from, to]} boundsOptions={{ padding: [45, 45] }} scrollWheelZoom={false} className="w-full h-full">
+        <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <Polyline positions={[from, to]} pathOptions={{ color: '#366096', dashArray: '8 8' }} />
+        {[[from, '#366096', 'Pickup'], [to, '#dc2626', 'Hospital']].map(([position, color, label]) => (
+          <CircleMarker key={label} center={position} radius={9} pathOptions={{ color: '#fff', weight: 3, fillColor: color, fillOpacity: 1 }}>
+            <Tooltip permanent direction="top">{label}</Tooltip>
+          </CircleMarker>
+        ))}
+      </MapContainer>
+    </div>
+  )
+}
+
+const steps = ['Accepted', 'Dispatched', 'Patient Picked Up', 'Reached Hospital', 'Completed']
+const nextLabels = ['Ambulance Dispatched', 'Patient Picked Up', 'Reached Hospital', 'Complete Trip']
+
+const statusStyles = {
+  Pending: 'bg-amber-100 text-amber-800',
+  Rejected: 'bg-red-100 text-red-700',
+  Completed: 'bg-green-100 text-green-700',
+}
+
+const card = 'bg-white rounded-2xl border border-pale-sky-100 shadow-sm'
+
 function AmbulanceDashboard() {
-  const [availability, setAvailability] = useState('Available')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const navigate = useNavigate()
+  const [availability, setAvailability] = useSaved('ambulance-availability', 'Available')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [requests, setRequests] = useSaved('ambulance-requests', initialRequests)
+  const [notice, setNotice] = useState('')
 
-  // DEMO REQUESTS - backend connection will be added later
-  const [requests, setRequests] = useState([
-    {
-      id: 1,
-      patient: 'Emergency Patient 01',
-      location: 'MG Road, Kochi',
-      destination: 'Aster Medcity',
-      distance: '4.5 km',
-      status: 'Pending',
-      phone: '9876543210',
-    },
-    {
-      id: 2,
-      patient: 'Emergency Patient 02',
-      location: 'Edappally Junction',
-      destination: 'Amrita Hospital',
-      distance: '3.2 km',
-      status: 'Pending',
-      phone: '9876543211',
-    },
-  ])
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 2500)
+    return () => clearTimeout(timer)
+  }, [notice])
 
-  const activeStatuses = [
-    'Accepted',
-    'Dispatched',
-    'Patient Picked Up',
-    'Reached Hospital',
+  const count = (test) => requests.filter(test).length
+  const activeCount = count((r) => steps.slice(0, 4).includes(r.status))
+
+  const stats = [
+    { label: 'Ambulance ID', value: 'AMB-101', icon: Ambulance },
+    { label: 'Accepted Requests', value: count((r) => steps.includes(r.status)), icon: ClipboardList },
+    { label: 'Pending Requests', value: count((r) => r.status === 'Pending'), icon: Clock },
+    { label: 'Completed Trips', value: count((r) => r.status === 'Completed'), icon: CheckCircle },
   ]
 
-  const pendingCount = requests.filter(
-    (request) => request.status === 'Pending'
-  ).length
-
-  const activeCount = requests.filter(
-    (request) => activeStatuses.includes(request.status)
-  ).length
-
-  const completedCount = requests.filter(
-    (request) => request.status === 'Completed'
-  ).length
-
-  const acceptedCount = requests.filter(
-    (request) => request.status !== 'Pending' &&
-      request.status !== 'Rejected'
-  ).length
-
   const updateRequest = (id, status) => {
-    setRequests((previous) =>
-      previous.map((request) =>
-        request.id === id
-          ? { ...request, status }
-          : request
-      )
-    )
+    setRequests((list) => list.map((r) => (r.id === id ? { ...r, status } : r)))
+    setNotice(`Request #${id}: ${status}`)
   }
 
   const acceptRequest = (id) => {
-    if (availability === 'Busy' || activeCount > 0) {
-      return
-    }
-
+    if (availability === 'Busy' || activeCount > 0) return
     updateRequest(id, 'Accepted')
     setAvailability('Busy')
   }
 
-  const rejectRequest = (id) => {
-    updateRequest(id, 'Rejected')
-  }
-
   const updateTripStatus = (id, status) => {
     updateRequest(id, status)
-
-    if (status === 'Completed') {
-      setAvailability('Available')
-    }
+    if (status === 'Completed') setAvailability('Available')
   }
 
-  const getStatusStyle = (status) => {
-    switch (status) {
-      case 'Pending':
-        return 'bg-orange-100 text-orange-700'
-      case 'Rejected':
-        return 'bg-red-100 text-red-700'
-      case 'Completed':
-        return 'bg-green-100 text-green-700'
-      case 'Accepted':
-        return 'bg-blue-100 text-blue-700'
-      case 'Dispatched':
-        return 'bg-indigo-100 text-indigo-700'
-      case 'Patient Picked Up':
-        return 'bg-purple-100 text-purple-700'
-      case 'Reached Hospital':
-        return 'bg-teal-100 text-teal-700'
-      default:
-        return 'bg-slate-100 text-slate-700'
-    }
-  }
+  // Current trip first, otherwise the next pending request
+  const current =
+    requests.find((r) => steps.slice(0, 4).includes(r.status)) ||
+    requests.find((r) => r.status === 'Pending')
+  const ordered = current ? [current, ...requests.filter((r) => r !== current)] : requests
 
-  const getNextAction = (request) => {
-    switch (request.status) {
-      case 'Accepted':
-        return {
-          label: 'Ambulance Dispatched',
-          nextStatus: 'Dispatched',
-          style: 'bg-blue-600 hover:bg-blue-700',
-        }
+  const logout = () => navigate('/login', { replace: true })
 
-      case 'Dispatched':
-        return {
-          label: 'Patient Picked Up',
-          nextStatus: 'Patient Picked Up',
-          style: 'bg-purple-600 hover:bg-purple-700',
-        }
-
-      case 'Patient Picked Up':
-        return {
-          label: 'Reached Hospital',
-          nextStatus: 'Reached Hospital',
-          style: 'bg-orange-600 hover:bg-orange-700',
-        }
-
-      case 'Reached Hospital':
-        return {
-          label: 'Complete Trip',
-          nextStatus: 'Completed',
-          style: 'bg-green-600 hover:bg-green-700',
-        }
-
-      default:
-        return null
-    }
-  }
+  const account = (
+    <>
+      <span className="text-sm font-semibold text-pale-sky-200">Ambulance Driver</span>
+      <button onClick={logout} className="flex items-center gap-2 text-sm px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">
+        <LogOut size={16} /> Logout
+      </button>
+    </>
+  )
 
   return (
-    <div className="min-h-screen bg-slate-50">
-
-      {/* HEADER */}
-      <header className="bg-white shadow-sm border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-5 md:px-8 py-4 flex justify-between items-center">
-
-          <div className="flex items-center gap-3">
-            <div className="bg-blue-700 text-white p-2 rounded-xl">
-              <Ambulance size={27} />
+    <div className="min-h-screen bg-pale-sky-50 text-pale-sky-900">
+      <div className="bg-pale-sky-950 text-white pb-20">
+        <header className="border-b border-white/10">
+          <div className="max-w-6xl mx-auto px-5 h-18 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-pale-sky-600"><ShieldCheck size={24} /></div>
+              <div>
+                <p className="font-bold text-lg leading-tight">IntelliTraffic</p>
+                <p className="text-xs text-pale-sky-300">Ambulance Driver Portal</p>
+              </div>
             </div>
-
-            <div>
-              <h1 className="text-xl font-bold text-blue-800">
-                MediRoute AI
-              </h1>
-              <p className="text-xs text-slate-500">
-                Ambulance Driver Portal
-              </p>
-            </div>
+            <div className="hidden md:flex items-center gap-4">{account}</div>
+            <button className="md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
+              {menuOpen ? <X size={25} /> : <Menu size={25} />}
+            </button>
           </div>
+          {menuOpen && (
+            <div className="md:hidden flex justify-between items-center px-5 pb-4">{account}</div>
+          )}
+        </header>
 
-          <div className="hidden md:flex items-center gap-4">
-            <span className="bg-blue-50 text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold">
-              Ambulance Driver
-            </span>
-
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-              D
-            </div>
+        {/* Welcome and availability */}
+        <section className="max-w-6xl mx-auto px-5 pt-8 flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold">Welcome, Ambulance Driver!</h1>
+            <p className="text-pale-sky-300 mt-1">Manage emergency requests and patient transportation.</p>
           </div>
-
-          <button
-            className="md:hidden text-slate-700"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            {mobileMenuOpen ? <X size={25} /> : <Menu size={25} />}
-          </button>
-
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t p-4 bg-white">
-            <p className="text-sm font-semibold text-blue-700">
-              Ambulance Driver
+          <div>
+            <p className="text-sm text-pale-sky-300 mb-2">
+              Current status:{' '}
+              <span className={`font-bold ${availability === 'Available' ? 'text-green-400' : 'text-red-400'}`}>{availability}</span>
             </p>
+            <div className="inline-flex p-1 rounded-xl bg-white/10">
+              {['Available', 'Busy'].map((value) => (
+                <button
+                  key={value}
+                  onClick={() => setAvailability(value)}
+                  disabled={value === 'Available' && activeCount > 0}
+                  className={`px-6 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-40 ${
+                    availability === value
+                      ? value === 'Available' ? 'bg-green-600' : 'bg-red-600'
+                      : 'text-pale-sky-200'
+                  }`}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <main className="max-w-6xl mx-auto px-5 -mt-12 pb-8">
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map(({ label, value, icon: Icon }) => (
+            <div key={label} className={`${card} p-5 flex items-center justify-between gap-2`}>
+              <div>
+                <p className="text-sm text-slate-500">{label}</p>
+                <p className="text-2xl font-bold mt-1">{value}</p>
+              </div>
+              <Icon size={26} className="text-pale-sky-500 shrink-0" />
+            </div>
+          ))}
+        </section>
+
+        {activeCount > 0 && (
+          <p className="mt-5 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-4 rounded-xl">
+            You have an active emergency trip. Complete it before becoming available again.
+          </p>
+        )}
+
+        <h2 className="text-xl font-bold mt-8">Emergency Requests</h2>
+        <p className="text-sm text-slate-500 mb-4">Review requests and manage emergency trips.</p>
+
+        {requests.length === 0 && (
+          <div className={`${card} text-center py-12`}>
+            <Ambulance size={42} className="mx-auto text-pale-sky-300" />
+            <h3 className="font-bold mt-4">No Emergency Requests</h3>
+            <p className="text-sm text-slate-500 mt-2">New emergency requests will appear here.</p>
           </div>
         )}
-      </header>
 
-      <main className="max-w-7xl mx-auto p-5 md:p-8">
+        <div className="grid lg:grid-cols-2 gap-5 items-start">
+          {ordered.map((request) => {
+            const featured = request === current
+            const stage = steps.indexOf(request.status)
+            const active = stage >= 0 && stage < 4
 
-        {/* WELCOME */}
-        <section className="mb-8">
-          <p className="text-sm font-semibold text-blue-700 mb-2">
-            DRIVER CONTROL PANEL
-          </p>
-
-          <h2 className="text-2xl md:text-3xl font-bold text-slate-800">
-            Welcome, Ambulance Driver!
-          </h2>
-
-          <p className="text-slate-500 mt-2">
-            Manage emergency requests and patient transportation.
-          </p>
-        </section>
-
-        {/* AVAILABILITY */}
-        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
-
-          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-5">
-
-            <div>
-              <div className="flex items-center gap-2">
-                <Activity className="text-blue-700" size={22} />
-
-                <h3 className="font-bold text-lg text-slate-800">
-                  Driver Availability
-                </h3>
-              </div>
-
-              <p className="text-sm text-slate-500 mt-2">
-                Manage your current ambulance availability.
-              </p>
-
-              <p className="mt-4 text-sm text-slate-600">
-                Current Status:
-                <span className={`ml-2 font-bold ${
-                  availability === 'Available'
-                    ? 'text-green-600'
-                    : 'text-red-600'
-                }`}>
-                  {availability}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex gap-3">
-
-              <button
-                onClick={() => {
-                  if (activeCount === 0) {
-                    setAvailability('Available')
-                  }
-                }}
-                disabled={activeCount > 0}
-                className={`px-5 py-3 rounded-lg font-semibold transition ${
-                  availability === 'Available'
-                    ? 'bg-green-600 text-white'
-                    : 'bg-green-50 text-green-700 hover:bg-green-100'
-                } disabled:opacity-50`}
-              >
-                Available
-              </button>
-
-              <button
-                onClick={() => setAvailability('Busy')}
-                className={`px-5 py-3 rounded-lg font-semibold transition ${
-                  availability === 'Busy'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-red-50 text-red-700 hover:bg-red-100'
-                }`}
-              >
-                Busy
-              </button>
-
-            </div>
-          </div>
-
-          {activeCount > 0 && (
-            <p className="mt-4 text-xs text-orange-700 bg-orange-50 p-3 rounded-lg">
-              You have an active emergency trip. Complete it before becoming available again.
-            </p>
-          )}
-
-        </section>
-
-        {/* STATISTICS */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <Ambulance className="text-blue-600" size={27} />
-
-            <p className="text-sm text-slate-500 mt-4">
-              Ambulance ID
-            </p>
-
-            <h3 className="text-xl font-bold text-slate-800 mt-1">
-              AMB-101
-            </h3>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <ClipboardList className="text-blue-600" size={27} />
-
-            <p className="text-sm text-slate-500 mt-4">
-              Accepted Requests
-            </p>
-
-            <h3 className="text-2xl font-bold text-slate-800 mt-1">
-              {acceptedCount}
-            </h3>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <Clock className="text-orange-500" size={27} />
-
-            <p className="text-sm text-slate-500 mt-4">
-              Pending Requests
-            </p>
-
-            <h3 className="text-2xl font-bold text-slate-800 mt-1">
-              {pendingCount}
-            </h3>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <CheckCircle className="text-green-600" size={27} />
-
-            <p className="text-sm text-slate-500 mt-4">
-              Completed Trips
-            </p>
-
-            <h3 className="text-2xl font-bold text-slate-800 mt-1">
-              {completedCount}
-            </h3>
-          </div>
-
-        </section>
-
-        {/* EMERGENCY REQUESTS */}
-        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-7">
-
-          <div className="flex items-center gap-3 mb-6">
-            <div className="bg-red-50 text-red-600 p-3 rounded-xl">
-              <Ambulance size={25} />
-            </div>
-
-            <div>
-              <h2 className="text-lg md:text-xl font-bold text-slate-800">
-                Emergency Requests
-              </h2>
-
-              <p className="text-sm text-slate-500 mt-1">
-                Review requests and manage emergency trips.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-5">
-
-            {requests.map((request) => {
-              const nextAction = getNextAction(request)
-
-              return (
-                <div
-                  key={request.id}
-                  className="border border-slate-200 rounded-xl p-5 hover:border-blue-200 transition"
-                >
-
-                  {/* REQUEST HEADER */}
-                  <div className="flex flex-wrap justify-between items-start gap-3">
-
-                    <div>
-                      <h3 className="font-bold text-slate-800">
-                        Emergency Request #{request.id}
-                      </h3>
-
-                      <p className="text-sm text-slate-500 mt-1">
-                        {request.patient}
-                      </p>
-                    </div>
-
-                    <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${getStatusStyle(request.status)}`}>
-                      {request.status}
-                    </span>
-
+            return (
+              <article key={request.id} className={`${card} p-6 overflow-hidden ${featured ? 'lg:col-span-2 shadow-md' : ''}`}>
+                <div className={`flex justify-between items-start gap-3 ${featured ? `-m-6 mb-0 px-6 py-5 text-white ${active ? 'bg-pale-sky-800' : 'bg-red-600'}` : ''}`}>
+                  <div>
+                    <h3 className="font-bold">Emergency Request #{request.id}</h3>
+                    <p className={`text-sm ${featured ? 'text-white/80' : 'text-slate-500'}`}>Patient: {request.patient}</p>
                   </div>
-
-                  {/* REQUEST DETAILS */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
-
-                    <div className="flex gap-3 items-center">
-                      <MapPin className="text-blue-600 shrink-0" size={21} />
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          Pickup Location
-                        </p>
-
-                        <p className="text-sm font-semibold text-slate-700">
-                          {request.location}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-3 items-center">
-                      <Navigation className="text-green-600 shrink-0" size={21} />
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          Destination Hospital
-                        </p>
-
-                        <p className="text-sm font-semibold text-slate-700">
-                          {request.destination}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-3 items-center">
-                      <Clock className="text-orange-500 shrink-0" size={21} />
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          Distance
-                        </p>
-
-                        <p className="text-sm font-semibold text-slate-700">
-                          {request.distance}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-3 items-center">
-                      <User className="text-purple-600 shrink-0" size={21} />
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          Patient
-                        </p>
-
-                        <p className="text-sm font-semibold text-slate-700">
-                          {request.patient}
-                        </p>
-                      </div>
-                    </div>
-
-                  </div>
-
-                  {/* PENDING REQUEST ACTIONS */}
-                  {request.status === 'Pending' && (
-                    <div className="flex flex-wrap gap-3 mt-6">
-
-                      <button
-                        disabled={availability === 'Busy' || activeCount > 0}
-                        onClick={() => acceptRequest(request.id)}
-                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-lg text-sm font-semibold"
-                      >
-                        <CheckCircle size={17} />
-                        Accept Request
-                      </button>
-
-                      <button
-                        onClick={() => rejectRequest(request.id)}
-                        className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold"
-                      >
-                        <XCircle size={17} />
-                        Reject Request
-                      </button>
-
-                    </div>
-                  )}
-
-                  {/* ACTIVE TRIP ACTION */}
-                  {nextAction && (
-                    <div className="mt-6">
-
-                      <p className="text-sm text-blue-700 font-medium mb-3">
-                        Update your emergency trip progress:
-                      </p>
-
-                      <button
-                        onClick={() =>
-                          updateTripStatus(
-                            request.id,
-                            nextAction.nextStatus
-                          )
-                        }
-                        className={`text-white px-5 py-3 rounded-lg text-sm font-semibold transition ${nextAction.style}`}
-                      >
-                        {nextAction.label}
-                      </button>
-
-                    </div>
-                  )}
-
-                  {/* COMPLETED */}
-                  {request.status === 'Completed' && (
-                    <div className="mt-6 bg-green-50 text-green-700 p-4 rounded-lg flex items-center gap-2 text-sm font-semibold">
-                      <CheckCircle size={19} />
-                      Emergency trip completed successfully.
-                    </div>
-                  )}
-
-                  {/* REJECTED */}
-                  {request.status === 'Rejected' && (
-                    <div className="mt-6 bg-red-50 text-red-700 p-4 rounded-lg flex items-center gap-2 text-sm font-semibold">
-                      <XCircle size={19} />
-                      This emergency request was rejected.
-                    </div>
-                  )}
-
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusStyles[request.status] || 'bg-pale-sky-100 text-pale-sky-700'}`}>
+                    {request.status}
+                  </span>
                 </div>
-              )
-            })}
 
-            {/* EMPTY STATE */}
-            {requests.length === 0 && (
-              <div className="text-center py-12">
-                <Ambulance
-                  size={42}
-                  className="mx-auto text-slate-300"
-                />
+                {/* Route */}
+                <div className="mt-5 rounded-xl bg-pale-sky-50 p-4 flex gap-4">
+                  <div className="flex flex-col items-center py-1.5">
+                    <span className="w-3 h-3 rounded-full border-2 border-pale-sky-600" />
+                    <span className="flex-1 border-l-2 border-dashed border-pale-sky-300" />
+                    <span className="w-3 h-3 rounded-full bg-red-500" />
+                  </div>
+                  <div className="flex-1 space-y-4">
+                    <div>
+                      <p className="text-xs text-slate-500">Pickup Location</p>
+                      <p className="text-sm font-semibold">{request.location}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Destination Hospital</p>
+                      <p className="text-sm font-semibold">{request.destination}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-slate-500">Distance</p>
+                    <p className="font-bold">{request.distance}</p>
+                  </div>
+                </div>
 
-                <h3 className="font-bold text-slate-700 mt-4">
-                  No Emergency Requests
-                </h3>
+                {featured && <TripMap request={request} />}
 
-                <p className="text-sm text-slate-500 mt-2">
-                  New emergency requests will appear here.
-                </p>
-              </div>
-            )}
+                {request.status === 'Pending' && (
+                  <div className="flex gap-3 mt-5">
+                    <button onClick={() => acceptRequest(request.id)} disabled={availability === 'Busy' || activeCount > 0} className="primary-button flex-1">
+                      <CheckCircle size={17} /> Accept Request
+                    </button>
+                    <button onClick={() => updateRequest(request.id, 'Rejected')} className="soft-button !text-red-600">
+                      <XCircle size={17} /> Reject Request
+                    </button>
+                  </div>
+                )}
 
-          </div>
-        </section>
+                {active && (
+                  <div className="mt-5">
+                    <ol className="grid grid-cols-5 text-center mb-5">
+                      {steps.map((step, i) => (
+                        <li key={step}>
+                          <div className="relative flex justify-center">
+                            {i > 0 && <span className={`absolute right-1/2 top-4 w-full h-0.5 ${i <= stage ? 'bg-pale-sky-600' : 'bg-pale-sky-100'}`} />}
+                            <span className={`relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${i <= stage ? 'bg-pale-sky-600 text-white' : 'bg-pale-sky-100 text-pale-sky-600'}`}>
+                              {i <= stage ? <Check size={15} /> : i + 1}
+                            </span>
+                          </div>
+                          <p className="hidden sm:block text-xs text-slate-500 mt-2">{step}</p>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="text-sm text-slate-500 mb-3">Update your emergency trip progress:</p>
+                    <div className="flex flex-wrap gap-3">
+                      <button onClick={() => updateTripStatus(request.id, steps[stage + 1])} className="primary-button flex-1">
+                        <Ambulance size={17} /> {nextLabels[stage]}
+                      </button>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                          `${stage < 2 ? request.location : request.destination}, Kochi`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="soft-button"
+                      >
+                        <Navigation size={17} /> Navigate
+                      </a>
+                      <a href={`tel:${request.phone}`} className="soft-button">
+                        <Phone size={17} /> Call
+                      </a>
+                    </div>
+                  </div>
+                )}
 
-        {/* FOOTER */}
-        <footer className="text-center text-xs text-slate-400 mt-8 pb-4">
-          MediRoute AI | Ambulance Emergency Response System
-          <p className="mt-1">
-            Frontend demonstration — sample data only.
-          </p>
+                {request.status === 'Completed' && (
+                  <p className="mt-5 flex items-center gap-2 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-700">
+                    <CheckCircle size={18} /> Emergency trip completed successfully.
+                  </p>
+                )}
+
+                {request.status === 'Rejected' && (
+                  <p className="mt-5 flex items-center gap-2 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+                    <XCircle size={18} /> This emergency request was rejected.
+                  </p>
+                )}
+              </article>
+            )
+          })}
+        </div>
+
+        <footer className="text-center text-xs text-slate-400 mt-8">
+          IntelliTraffic AI | Ambulance Emergency Response System
+          <p className="mt-1">Sample data</p>
         </footer>
-
       </main>
+
+      {notice && (
+        <div role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 whitespace-nowrap rounded-xl bg-pale-sky-950 px-5 py-3 text-sm font-semibold text-white shadow-xl animate-fade-in">
+          <CheckCircle size={17} className="text-green-400" /> {notice}
+        </div>
+      )}
     </div>
   )
 }

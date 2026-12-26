@@ -1,421 +1,227 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import TrafficMap from "../../components/TrafficMap";
+import LocationPicker from "../../components/LocationPicker";
+import { MapPin, Navigation, AlertTriangle, Clock, Car, Search, CheckCircle, Route } from "lucide-react";
 
-import {
-  MapPin,
-  Navigation,
-  AlertTriangle,
-  Clock,
-  Car,
-  Search,
-  CheckCircle,
-  Route,
-} from "lucide-react";
+const stats = [
+  { label: "Traffic Status", value: "Moderate", note: "Sample traffic information", icon: Car, style: "bg-orange-100 text-orange-600" },
+  { label: "Active Incidents", value: "08", note: "Sample reported incidents", icon: AlertTriangle, style: "bg-red-100 text-red-600" },
+  { label: "Average Travel Time", value: "25 min", note: "Sample estimated journey time", icon: Clock, style: "bg-green-100 text-green-600" },
+];
+
+const roads = [
+  { road: "MG Road", status: "Heavy Traffic", color: "bg-red-100 text-red-700" },
+  { road: "Edappally Junction", status: "Moderate Traffic", color: "bg-orange-100 text-orange-700" },
+  { road: "Vyttila Junction", status: "Heavy Traffic", color: "bg-red-100 text-red-700" },
+  { road: "Kaloor Junction", status: "Free Flow", color: "bg-green-100 text-green-700" },
+];
+
+const card = "scroll-mt-24 rounded-2xl border border-pale-sky-100 bg-white p-5 shadow-sm sm:p-6";
+const field = "w-full rounded-xl border border-pale-sky-200 p-3 outline-none focus:border-pale-sky-500 focus:ring-2 focus:ring-pale-sky-100";
+
+function Heading({ icon: Icon, title, text }) {
+  return (
+    <div className="mb-5 flex items-center gap-3">
+      <div className="rounded-xl bg-pale-sky-100 p-3 text-pale-sky-600">
+        <Icon size={23} />
+      </div>
+      <div>
+        <h2 className="text-lg font-bold text-pale-sky-900">{title}</h2>
+        <p className="text-sm text-slate-500">{text}</p>
+      </div>
+    </div>
+  );
+}
 
 function CitizenDashboard() {
-  const [report, setReport] = useState({
-    location: "",
-    incidentType: "Accident",
-    description: "",
-  });
-
-  const [submitted, setSubmitted] = useState(false);
   const [startLocation, setStartLocation] = useState("");
   const [destination, setDestination] = useState("");
   const [routeResult, setRouteResult] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const [reporting, setReporting] = useState(false);
+  const [location, setLocation] = useState(null);
+  const [incidentType, setIncidentType] = useState("Accident");
+  const [description, setDescription] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
-    if (!report.location.trim()) {
-      alert("Please enter the incident location.");
-      return;
-    }
-
-    setSubmitted(true);
-
-    setReport({
-      location: "",
-      incidentType: "Accident",
-      description: "",
-    });
+  const startReport = () => {
+    setSubmitted(false);
+    setReporting(true);
   };
 
-  const trafficData = [
-    {
-      road: "MG Road",
-      status: "Heavy Traffic",
-      color: "bg-red-100 text-red-700",
-      dot: "bg-red-500",
-    },
-    {
-      road: "Edappally Junction",
-      status: "Moderate Traffic",
-      color: "bg-orange-100 text-orange-700",
-      dot: "bg-orange-500",
-    },
-    {
-      road: "Vyttila Junction",
-      status: "Heavy Traffic",
-      color: "bg-red-100 text-red-700",
-      dot: "bg-red-500",
-    },
-    {
-      road: "Kaloor Junction",
-      status: "Free Flow",
-      color: "bg-green-100 text-green-700",
-      dot: "bg-green-500",
-    },
-  ];
+  // Opens the report form when "Report Incident" is clicked in the sidebar
+  useEffect(() => {
+    window.addEventListener("open-report", startReport);
+    return () => window.removeEventListener("open-report", startReport);
+  }, []);
+
+  const closeReport = () => {
+    setReporting(false);
+    setLocation(null);
+    setIncidentType("Accident");
+    setDescription("");
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!location) return;
+    // Send { ...location, incidentType, description } to the backend here
+    closeReport();
+    setSubmitted(true);
+  };
+
+  const findRoute = (e) => {
+    e.preventDefault();
+    if (startLocation.trim() && destination.trim()) setRouteResult(true);
+  };
 
   return (
-    <div className="max-w-7xl mx-auto">
-
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Welcome */}
-      <section className="mb-8">
-        <p className="text-sm text-blue-700 font-semibold mb-2">
-          CITIZEN DASHBOARD
-        </p>
-
-        <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-          Welcome, Citizen!
-        </h2>
-
-        <p className="text-slate-500 mt-2">
+      <section className="rounded-2xl bg-pale-sky-900 p-6 text-white sm:p-8">
+        <h1 className="text-2xl font-bold md:text-3xl">Welcome, Citizen!</h1>
+        <p className="mt-2 text-pale-sky-200">
           Monitor traffic, plan your journey and report road incidents.
         </p>
+        <button
+          type="button"
+          onClick={() => {
+            startReport();
+            document.getElementById("report")?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 font-semibold hover:bg-red-700"
+        >
+          <AlertTriangle size={18} /> Report an accident
+        </button>
       </section>
 
       {/* Statistics */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-slate-500 font-medium">
-              Traffic Status
-            </p>
-
-            <div className="bg-orange-100 p-3 rounded-xl">
-              <Car className="text-orange-600" size={22} />
+      <section className="grid gap-4 sm:grid-cols-3">
+        {stats.map(({ label, value, note, icon: Icon, style }) => (
+          <div key={label} className={card}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-slate-500">{label}</p>
+              <div className={`rounded-xl p-3 ${style}`}>
+                <Icon size={22} />
+              </div>
             </div>
+            <p className="mt-3 text-2xl font-bold text-pale-sky-900">{value}</p>
+            <p className="mt-1 text-xs text-slate-400">{note}</p>
           </div>
-
-          <h3 className="text-2xl font-bold text-orange-600 mt-4">
-            Moderate
-          </h3>
-
-          <p className="text-xs text-slate-400 mt-1">
-            Sample traffic information
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-slate-500 font-medium">
-              Active Incidents
-            </p>
-
-            <div className="bg-red-100 p-3 rounded-xl">
-              <AlertTriangle className="text-red-600" size={22} />
-            </div>
-          </div>
-
-          <h3 className="text-2xl font-bold text-slate-900 mt-4">
-            08
-          </h3>
-
-          <p className="text-xs text-slate-400 mt-1">
-            Sample reported incidents
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-slate-500 font-medium">
-              Average Travel Time
-            </p>
-
-            <div className="bg-green-100 p-3 rounded-xl">
-              <Clock className="text-green-600" size={22} />
-            </div>
-          </div>
-
-          <h3 className="text-2xl font-bold text-slate-900 mt-4">
-            25 min
-          </h3>
-
-          <p className="text-xs text-slate-400 mt-1">
-            Sample estimated journey time
-          </p>
-        </div>
-
+        ))}
       </section>
 
-      {/* Journey Planning */}
-      <section
-        id="journey"
-        className="scroll-mt-24 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-8"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="bg-blue-100 p-3 rounded-xl">
-            <Navigation className="text-blue-700" size={23} />
-          </div>
+      {/* Journey planning */}
+      <section id="journey" className={card}>
+        <Heading icon={Navigation} title="Plan Your Journey" text="Enter your starting point and destination." />
 
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Plan Your Journey
-            </h2>
-
-            <p className="text-sm text-slate-500">
-              Enter your starting point and destination.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
+        <form onSubmit={findRoute} className="grid gap-4 md:grid-cols-3">
           <input
-            type="text"
+            required
             placeholder="Enter starting location"
             value={startLocation}
-            onChange={(e) => {
-              setStartLocation(e.target.value);
-              setRouteResult(false);
-            }}
-            className="w-full border border-slate-300 rounded-xl p-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            onChange={(e) => { setStartLocation(e.target.value); setRouteResult(false); }}
+            className={field}
           />
-
           <input
-            type="text"
+            required
             placeholder="Enter destination"
             value={destination}
-            onChange={(e) => {
-              setDestination(e.target.value);
-              setRouteResult(false);
-            }}
-            className="w-full border border-slate-300 rounded-xl p-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            onChange={(e) => { setDestination(e.target.value); setRouteResult(false); }}
+            className={field}
           />
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!startLocation.trim() || !destination.trim()) {
-                alert("Please enter both locations.");
-                return;
-              }
-
-              setRouteResult(true);
-            }}
-            className="bg-blue-700 hover:bg-blue-800 text-white rounded-xl p-3 font-semibold flex items-center justify-center gap-2 transition"
-          >
-            <Search size={19} />
-            Find Route
+          <button type="submit" className="primary-button">
+            <Search size={19} /> Find Route
           </button>
-        </div>
+        </form>
 
         {routeResult && (
-          <div className="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-5">
-
-            <div className="flex items-center gap-2 text-blue-800">
-              <Route size={21} />
-              <h3 className="font-bold text-lg">
-                Route Recommendation
-              </h3>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 mt-5">
-              <span className="font-semibold text-slate-700">
-                {startLocation}
-              </span>
-
-              <Navigation className="text-blue-600" size={19} />
-
-              <span className="font-semibold text-slate-700">
-                {destination}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-
-              <div className="bg-white rounded-xl p-4">
-                <p className="text-xs text-slate-500">
-                  Estimated Travel Time
-                </p>
-
-                <p className="font-bold text-xl text-slate-900 mt-2">
-                  25 minutes
-                </p>
+          <div className="mt-5 rounded-xl bg-pale-sky-50 p-5">
+            <h3 className="flex items-center gap-2 font-bold text-pale-sky-700">
+              <Route size={20} /> Route Recommendation
+            </h3>
+            <p className="mt-3 font-semibold">{startLocation} → {destination}</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl bg-white p-4">
+                <p className="text-xs text-slate-500">Estimated Travel Time</p>
+                <p className="mt-2 text-xl font-bold">25 minutes</p>
               </div>
-
-              <div className="bg-white rounded-xl p-4">
-                <p className="text-xs text-slate-500">
-                  Traffic Condition
-                </p>
-
-                <p className="font-bold text-xl text-orange-600 mt-2">
-                  Moderate Traffic
-                </p>
+              <div className="rounded-xl bg-white p-4">
+                <p className="text-xs text-slate-500">Traffic Condition</p>
+                <p className="mt-2 text-xl font-bold text-orange-600">Moderate Traffic</p>
               </div>
-
             </div>
-
-            <p className="text-xs text-slate-500 mt-4">
-              Demo result. Actual route prediction and ETA will be
-              connected to the backend.
-            </p>
+            <p className="mt-3 text-xs text-slate-500">Sample result. Live route prediction is not connected yet.</p>
           </div>
         )}
       </section>
 
-      {/* Traffic Map */}
-      <section
-        id="traffic"
-        className="scroll-mt-24 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-8"
-      >
-        <div className="flex items-center gap-3 mb-5">
-          <div className="bg-blue-100 p-3 rounded-xl">
-            <MapPin className="text-blue-700" size={23} />
-          </div>
-
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Traffic Conditions
-            </h2>
-
-            <p className="text-sm text-slate-500">
-              Sample traffic information in Kochi.
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-xl mb-6">
-          <TrafficMap />
-        </div>
-
-        <h3 className="font-semibold text-slate-800 mb-4">
-          Road Traffic Status
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-          {trafficData.map((item) => (
-            <div
-              key={item.road}
-              className="flex justify-between items-center border border-slate-200 rounded-xl p-4"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className={`w-3 h-3 rounded-full ${item.dot}`}
-                />
-
-                <span className="font-medium text-slate-700">
-                  {item.road}
-                </span>
-              </div>
-
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-semibold ${item.color}`}
-              >
-                {item.status}
-              </span>
+      {/* Traffic conditions */}
+      <section id="traffic" className={card}>
+        <Heading icon={MapPin} title="Traffic Conditions" text="Sample traffic information in Kochi." />
+        <TrafficMap />
+        <h3 className="mb-3 mt-6 font-semibold">Road Traffic Status</h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          {roads.map((item) => (
+            <div key={item.road} className="flex items-center justify-between gap-3 rounded-xl border border-pale-sky-100 p-4">
+              <span className="font-medium">{item.road}</span>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${item.color}`}>{item.status}</span>
             </div>
           ))}
-
         </div>
-
-        <p className="text-xs text-slate-400 mt-4">
-          Sample road conditions. Live traffic data is not connected yet.
-        </p>
       </section>
 
-      {/* Report Incident */}
-      <section
-        id="report"
-        className="scroll-mt-24 bg-white p-6 rounded-2xl shadow-sm border border-slate-200"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="bg-red-100 p-3 rounded-xl">
-            <AlertTriangle className="text-red-600" size={23} />
-          </div>
+      {/* Report incident */}
+      <section id="report" className={card}>
+        <Heading icon={AlertTriangle} title="Report a Road Incident" text="Your current location is added automatically." />
 
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Report a Road Incident
-            </h2>
+        {submitted && (
+          <p className="mb-4 flex items-center gap-2 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-700">
+            <CheckCircle size={20} /> Demo report submitted successfully!
+          </p>
+        )}
 
-            <p className="text-sm text-slate-500">
-              Inform traffic authorities about road incidents.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-
-          <input
-            type="text"
-            placeholder="Enter incident location"
-            value={report.location}
-            onChange={(e) => {
-              setReport({ ...report, location: e.target.value });
-              setSubmitted(false);
-            }}
-            required
-            className="w-full border border-slate-300 rounded-xl p-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-
-          <select
-            value={report.incidentType}
-            onChange={(e) => {
-              setReport({ ...report, incidentType: e.target.value });
-              setSubmitted(false);
-            }}
-            className="w-full border border-slate-300 rounded-xl p-3 outline-none focus:border-blue-600"
-          >
-            <option>Accident</option>
-            <option>Road Block</option>
-            <option>Vehicle Breakdown</option>
-            <option>Traffic Congestion</option>
-            <option>Other</option>
-          </select>
-
-          <textarea
-            placeholder="Describe the incident (optional)"
-            rows="4"
-            value={report.description}
-            onChange={(e) => {
-              setReport({ ...report, description: e.target.value });
-              setSubmitted(false);
-            }}
-            className="w-full border border-slate-300 rounded-xl p-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-
-          <button
-            type="submit"
-            className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 transition"
-          >
-            <AlertTriangle size={18} />
-            Report Incident
+        {!reporting ? (
+          <button type="button" onClick={startReport} className="primary-button">
+            <AlertTriangle size={18} /> Start a report
           </button>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <LocationPicker onChange={setLocation} />
 
-          {submitted && (
-            <div className="flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 rounded-xl p-4">
-              <CheckCircle size={20} />
+            <select value={incidentType} onChange={(e) => setIncidentType(e.target.value)} className={field}>
+              <option>Accident</option>
+              <option>Road Block</option>
+              <option>Vehicle Breakdown</option>
+              <option>Traffic Congestion</option>
+              <option>Other</option>
+            </select>
 
-              <p className="text-sm font-semibold">
-                Demo report submitted successfully!
-              </p>
+            <textarea
+              rows="4"
+              placeholder="Describe the incident (optional)"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={field}
+            />
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={!location}
+                className="rounded-xl bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {location ? "Send report" : "Waiting for location..."}
+              </button>
+              <button type="button" onClick={closeReport} className="soft-button">Cancel</button>
             </div>
-          )}
+          </form>
+        )}
 
-        </form>
-
-        <p className="text-xs text-slate-400 mt-4">
-          This is a frontend demonstration. The report is not yet sent to
-          traffic authorities.
+        <p className="mt-4 text-xs text-slate-400">
+          Demonstration only. Reports are not yet sent to traffic authorities.
         </p>
       </section>
-
     </div>
   );
 }
