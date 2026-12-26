@@ -1,5 +1,3 @@
-# final_project
-
 
 # IntelliTraffic AI: Smart Traffic Management and Emergency Response System
 
