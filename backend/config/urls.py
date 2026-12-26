@@ -16,4 +16,7 @@ urlpatterns = [
 
     # Notifications API
     path('api/notifications/', include('apps.notifications.urls')),
+
+    # Incidents API
+    path('api/incidents/', include('apps.incidents.urls')),
 ]
