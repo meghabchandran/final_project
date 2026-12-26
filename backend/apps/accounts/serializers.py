@@ -87,7 +87,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'phone',
             'latitude',
             'longitude',
-            'speciality',
+            
             'rating',
             'must_change_password',
         ]
