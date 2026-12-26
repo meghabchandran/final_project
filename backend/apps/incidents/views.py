@@ -16,7 +16,7 @@ from .models import Incident,PatientConditionUpdate
 from apps.accounts.permissions import IsTrafficAdmin,HasCompletedPasswordChange
 from django.db import transaction
 from django.utils import timezone
-
+from .notification_helpers import notify_incident_group
 
 
 
@@ -25,14 +25,28 @@ class IncidentCreateView(APIView):
     permission_classes = [IsAuthenticated, IsCitizen]
 
     def post(self, request):
-
         serializer = IncidentCreateSerializer(
             data=request.data,
             context={"request": request}
         )
 
         if serializer.is_valid():
-            incident = serializer.save()
+            with transaction.atomic():
+                incident = serializer.save()
+
+                notify_incident_group(
+                    incident,
+                    "traffic",
+                    "A new emergency incident has been reported.",
+                    "incident_new",
+                )
+
+                notify_incident_group(
+                    incident,
+                    "ambulance",
+                    "A new emergency incident is available for claiming.",
+                    "incident_new",
+                )
 
             return Response(
                 IncidentCreateSerializer(incident).data,
@@ -150,6 +164,13 @@ class AmbulanceClaimIncidentView(APIView):
                     ]
                 )
 
+                notify_incident_group(
+                    incident,
+                    "traffic",
+                    f"Ambulance {request.user.username} has claimed an incident.",
+                    "incident_committed",
+                )
+
         except Incident.DoesNotExist:
             return Response(
                 {"detail": "Incident not found."},
@@ -230,6 +251,13 @@ class AmbulancePatientConditionUpdateView(APIView):
                 patient_condition=condition,
             )
 
+            notify_incident_group(
+                incident,
+                "traffic",
+                f"Patient condition updated to {condition} for incident #{incident.id}.",
+                "condition_updated",
+            )
+
         response_serializer = PatientConditionUpdateSerializer(
             condition_update
         )
@@ -296,6 +324,13 @@ class AmbulanceCloseIncidentView(APIView):
                     "closed_at",
                     "updated_at",
                 ]
+            )
+
+            notify_incident_group(
+                incident,
+                "traffic",
+                f"Incident #{incident.id} has been successfully closed.",
+                "incident_closed",
             )
 
         serializer = IncidentClosureSerializer(incident)
